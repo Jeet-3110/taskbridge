@@ -1,0 +1,262 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { HiMenu, HiX, HiUser, HiLogout, HiViewGrid, HiSearch, HiSun, HiMoon } from 'react-icons/hi';
+import { useTheme } from '../context/ThemeContext';
+import { MdHandyman } from 'react-icons/md';
+
+const Navbar = () => {
+  const { user, isAuthenticated, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+    setMenuOpen(false);
+  };
+
+  return (
+    <nav className="glass-strong" style={{
+      position: 'sticky',
+      top: 0,
+      zIndex: 100,
+      padding: '0.75rem 0',
+      borderBottom: '1px solid var(--glass-border)'
+    }}>
+      <div className="container" style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between'
+      }}>
+        {/* Logo */}
+        <Link to="/" style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.5rem',
+          textDecoration: 'none',
+          fontSize: '1.35rem',
+          fontWeight: 800
+        }}>
+          <MdHandyman style={{ fontSize: '1.8rem', color: 'var(--primary-light)' }} />
+          <span className="gradient-text">LocalSkills</span>
+        </Link>
+
+        {/* Desktop Links */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '1.5rem'
+        }} className="desktop-nav">
+          <Link to="/services" style={{
+            color: 'var(--text-secondary)',
+            textDecoration: 'none',
+            fontWeight: 500,
+            fontSize: '0.95rem',
+            transition: 'color 0.2s',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.4rem'
+          }}
+          onMouseEnter={e => e.target.style.color = 'var(--text-primary)'}
+          onMouseLeave={e => e.target.style.color = 'var(--text-secondary)'}
+          >
+            <HiSearch style={{ fontSize: '1.1rem' }} />
+            Find Services
+          </Link>
+
+          <button
+            onClick={toggleTheme}
+            style={{
+              background: 'rgba(99, 102, 241, 0.1)',
+              border: '1px solid var(--border-color)',
+              color: 'var(--text-primary)',
+              width: '38px',
+              height: '38px',
+              borderRadius: '10px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              fontSize: '1.2rem',
+              transition: 'all 0.3s ease'
+            }}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          >
+            {theme === 'dark' ? <HiSun style={{ color: '#fbbf24' }} /> : <HiMoon style={{ color: '#4f46e5' }} />}
+          </button>
+
+          {isAuthenticated ? (
+            <>
+              <Link to={user?.role === 'provider' ? '/provider-dashboard' : '/dashboard'} style={{
+                color: 'var(--text-secondary)',
+                textDecoration: 'none',
+                fontWeight: 500,
+                fontSize: '0.95rem',
+                transition: 'color 0.2s',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem'
+              }}
+              onMouseEnter={e => e.target.style.color = 'var(--text-primary)'}
+              onMouseLeave={e => e.target.style.color = 'var(--text-secondary)'}
+              >
+                <HiViewGrid style={{ fontSize: '1.1rem' }} />
+                Dashboard
+              </Link>
+
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '1rem'
+              }}>
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  padding: '0.4rem 0.8rem',
+                  borderRadius: '10px',
+                  background: 'rgba(99, 102, 241, 0.1)',
+                  border: '1px solid var(--border-color)'
+                }}>
+                  <HiUser style={{ color: 'var(--primary-light)' }} />
+                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    {user?.name}
+                  </span>
+                  <span className="badge badge-primary" style={{ fontSize: '0.65rem', padding: '0.15rem 0.5rem' }}>
+                    {user?.role}
+                  </span>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    padding: '0.5rem 1rem',
+                    borderRadius: '10px',
+                    background: 'rgba(239, 68, 68, 0.1)',
+                    border: '1px solid rgba(239, 68, 68, 0.2)',
+                    color: '#f87171',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  <HiLogout /> Logout
+                </button>
+              </div>
+            </>
+          ) : (
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <Link to="/login" className="btn-secondary" style={{ padding: '0.5rem 1.25rem', fontSize: '0.9rem' }}>
+                Login
+              </Link>
+              <Link to="/register" className="btn-primary" style={{ padding: '0.5rem 1.25rem', fontSize: '0.9rem' }}>
+                Sign Up
+              </Link>
+            </div>
+          )}
+        </div>
+
+        {/* Mobile Menu Button */}
+        <button
+          onClick={() => setMenuOpen(!menuOpen)}
+          className="mobile-menu-btn"
+          style={{
+            display: 'none',
+            background: 'none',
+            border: 'none',
+            color: 'var(--text-primary)',
+            fontSize: '1.5rem',
+            cursor: 'pointer'
+          }}
+        >
+          {menuOpen ? <HiX /> : <HiMenu />}
+        </button>
+      </div>
+
+      {/* Mobile Menu */}
+      {menuOpen && (
+        <div className="mobile-nav" style={{
+          padding: '1rem 1.5rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.75rem',
+          borderTop: '1px solid var(--border-color)',
+          animation: 'slideUp 0.3s ease-out'
+        }}>
+          <Link to="/services" onClick={() => setMenuOpen(false)} style={{
+            color: 'var(--text-secondary)',
+            textDecoration: 'none',
+            padding: '0.6rem 0',
+            fontWeight: 500
+          }}>🔍 Find Services</Link>
+
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0.6rem 0',
+            color: 'var(--text-secondary)',
+            fontWeight: 500,
+            cursor: 'pointer'
+          }} onClick={toggleTheme}>
+            <span>{theme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode'}</span>
+            <div style={{
+              width: '40px',
+              height: '22px',
+              background: theme === 'dark' ? 'var(--primary)' : '#cbd5e1',
+              borderRadius: '20px',
+              position: 'relative',
+              transition: 'all 0.3s'
+            }}>
+              <div style={{
+                width: '16px',
+                height: '16px',
+                background: 'white',
+                borderRadius: '50%',
+                position: 'absolute',
+                top: '3px',
+                left: theme === 'dark' ? '21px' : '3px',
+                transition: 'all 0.3s'
+              }} />
+            </div>
+          </div>
+
+          {isAuthenticated ? (
+            <>
+              <Link to={user?.role === 'provider' ? '/provider-dashboard' : '/dashboard'}
+                onClick={() => setMenuOpen(false)}
+                style={{ color: 'var(--text-secondary)', textDecoration: 'none', padding: '0.6rem 0', fontWeight: 500 }}>
+                📊 Dashboard
+              </Link>
+              <div style={{ padding: '0.5rem 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                Signed in as <strong style={{ color: 'var(--primary-light)' }}>{user?.name}</strong>
+              </div>
+              <button onClick={handleLogout} className="btn-danger" style={{ width: '100%', padding: '0.65rem', borderRadius: '10px' }}>
+                Logout
+              </button>
+            </>
+          ) : (
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <Link to="/login" onClick={() => setMenuOpen(false)} className="btn-secondary" style={{ flex: 1, justifyContent: 'center' }}>Login</Link>
+              <Link to="/register" onClick={() => setMenuOpen(false)} className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}>Sign Up</Link>
+            </div>
+          )}
+        </div>
+      )}
+
+      <style>{`
+        @media (max-width: 768px) {
+          .desktop-nav { display: none !important; }
+          .mobile-menu-btn { display: flex !important; }
+        }
+      `}</style>
+    </nav>
+  );
+};
+
+export default Navbar;
