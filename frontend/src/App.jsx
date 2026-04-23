@@ -13,6 +13,7 @@ import ServiceDetail from './pages/ServiceDetail';
 import UserDashboard from './pages/UserDashboard';
 import ProviderDashboard from './pages/ProviderDashboard';
 import NotFound from './pages/NotFound';
+import AIChat from './components/AIChat';
 
 import { ThemeProvider } from './context/ThemeContext';
 
@@ -49,6 +50,7 @@ function App() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </main>
+            <AIChat />
             <Footer />
           </div>
         </Router>
