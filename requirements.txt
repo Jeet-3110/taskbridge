@@ -1,0 +1,5 @@
+Node.js >= 16.x
+npm >= 8.x
+MongoDB >= 5.x (or MongoDB Atlas)
+Modern Web Browser (Chrome, Firefox, Edge, etc.)
+Git (optional, for version control)
