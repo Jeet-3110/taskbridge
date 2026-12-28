@@ -7,10 +7,14 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "desktop": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win nsis"
   },
+  "main": "electron-main.cjs",
   "dependencies": {
     "axios": "^1.15.1",
+    "lucide-react": "^1.96.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-icons": "^5.6.0",
@@ -22,11 +26,54 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.5.0",
     "tailwindcss": "^4.2.3",
     "vite": "^8.0.9"
+  },
+  "build": {
+    "appId": "com.localskills.desktop",
+    "productName": "Local Skills",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron-main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend",
+        "to": "backend",
+        "filter": [
+          "app/**/*",
+          "bootstrap/**/*",
+          "config/**/*",
+          "database/**/*",
+          "public/**/*",
+          "resources/**/*",
+          "routes/**/*",
+          "storage/**/*",
+          "vendor/**/*",
+          "artisan",
+          ".env"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "Local-Skills-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }

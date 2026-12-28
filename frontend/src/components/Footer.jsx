@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { MdHandyman } from 'react-icons/md';
 import { HiHeart } from 'react-icons/hi';
+import { Mail, Phone, MapPin } from 'lucide-react';
 
 const Footer = () => {
   return (
@@ -24,7 +25,7 @@ const Footer = () => {
               <span className="gradient-text" style={{ fontSize: '1.2rem', fontWeight: 800 }}>LocalSkills</span>
             </div>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1.7 }}>
-              Connecting you with trusted local skilled professionals for on-demand home and personal services.
+              Find local skilled professionals for home and personal services.
             </p>
           </div>
 
@@ -49,7 +50,7 @@ const Footer = () => {
             <h4 style={{ color: 'var(--text-primary)', marginBottom: '1rem', fontSize: '0.95rem', fontWeight: 700 }}>Categories</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               {['Electrician', 'Plumber', 'Tutor', 'Cleaner', 'Mechanic'].map(cat => (
-                <Link key={cat} to={`/services?category=${cat}`} style={{ color: 'var(--text-muted)', textDecoration: 'none', fontSize: '0.85rem', transition: 'color 0.2s' }}
+                <Link key={cat} to={`/services?category=${encodeURIComponent(cat)}`} style={{ color: 'var(--text-muted)', textDecoration: 'none', fontSize: '0.85rem', transition: 'color 0.2s' }}
                   onMouseEnter={e => e.target.style.color = 'var(--primary-light)'}
                   onMouseLeave={e => e.target.style.color = 'var(--text-muted)'}>{cat}</Link>
               ))}
@@ -60,9 +61,9 @@ const Footer = () => {
           <div>
             <h4 style={{ color: 'var(--text-primary)', marginBottom: '1rem', fontSize: '0.95rem', fontWeight: 700 }}>Contact</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-              <span>📧 support@localskills.com</span>
-              <span>📞 +91 98765 43210</span>
-              <span>📍 India</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}><Mail size={15} /> support@localskills.com</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}><Phone size={15} /> +91 98765 43210</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}><MapPin size={15} /> India</span>
             </div>
           </div>
         </div>
@@ -78,7 +79,7 @@ const Footer = () => {
           color: 'var(--text-muted)',
           fontSize: '0.8rem'
         }}>
-          <span>© 2024 LocalSkills. Made with</span>
+          <span>© {new Date().getFullYear()} LocalSkills. Made with</span>
           <HiHeart style={{ color: '#ef4444', fontSize: '0.9rem' }} />
           <span>in India</span>
         </div>

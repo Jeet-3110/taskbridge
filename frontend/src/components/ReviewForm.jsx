@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { HiStar } from 'react-icons/hi';
+import { Star, Send } from 'lucide-react';
 import API from '../api/axios';
 
 const ReviewForm = ({ bookingId, onSuccess }) => {
@@ -43,7 +44,9 @@ const ReviewForm = ({ bookingId, onSuccess }) => {
       padding: '1.25rem',
       border: '1px solid var(--border-color)'
     }}>
-      <h4 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '1rem' }}>⭐ Rate this service</h4>
+      <h4 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+        <Star size={16} color="#fbbf24" fill="#fbbf24" /> Rate this service
+      </h4>
 
       {error && (
         <div style={{
@@ -98,7 +101,7 @@ const ReviewForm = ({ bookingId, onSuccess }) => {
         disabled={loading}
         style={{ width: '100%', justifyContent: 'center', opacity: loading ? 0.7 : 1 }}
       >
-        {loading ? '⏳ Submitting...' : '📝 Submit Review'}
+        {loading ? 'Submitting...' : <><Send size={15} /> Submit Review</>}
       </button>
     </form>
   );

@@ -1,15 +1,68 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { HiMenu, HiX, HiUser, HiLogout, HiViewGrid, HiSearch, HiSun, HiMoon } from 'react-icons/hi';
-import { useTheme } from '../context/ThemeContext';
+import { HiMenu, HiX, HiUser, HiLogout, HiViewGrid, HiSearch, HiSun, HiMoon, HiDownload } from 'react-icons/hi';
 import { MdHandyman } from 'react-icons/md';
+import { useTheme } from '../context/ThemeContext';
 
 const Navbar = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installHelpOpen, setInstallHelpOpen] = useState(false);
+  const [appInstalled, setAppInstalled] = useState(
+    window.matchMedia('(display-mode: standalone)').matches ||
+      navigator.standalone === true ||
+      navigator.userAgent.includes('Electron')
+  );
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+    const handleAppInstalled = () => {
+      setAppInstalled(true);
+      setInstallPrompt(null);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstall = async () => {
+    if (!installPrompt) {
+      setInstallHelpOpen(true);
+      return;
+    }
+
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  };
+
+  const installButton = (mobile = false) => !appInstalled && (
+    <button
+      type="button"
+      onClick={handleInstall}
+      className="btn-primary"
+      style={{
+        padding: mobile ? '0.65rem 0.9rem' : '0.5rem 0.85rem',
+        fontSize: '0.9rem',
+        justifyContent: 'center',
+        whiteSpace: 'nowrap'
+      }}
+    >
+      <HiDownload />
+      Install App
+    </button>
+  );
 
   const handleLogout = () => {
     logout();
@@ -49,6 +102,8 @@ const Navbar = () => {
           alignItems: 'center',
           gap: '1.5rem'
         }} className="desktop-nav">
+          {installButton()}
+
           <Link to="/services" style={{
             color: 'var(--text-secondary)',
             textDecoration: 'none',
@@ -69,7 +124,7 @@ const Navbar = () => {
           <button
             onClick={toggleTheme}
             style={{
-              background: 'rgba(99, 102, 241, 0.1)',
+              background: 'rgba(22, 163, 74, 0.1)',
               border: '1px solid var(--border-color)',
               color: 'var(--text-primary)',
               width: '38px',
@@ -84,7 +139,7 @@ const Navbar = () => {
             }}
             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
           >
-            {theme === 'dark' ? <HiSun style={{ color: '#fbbf24' }} /> : <HiMoon style={{ color: '#4f46e5' }} />}
+            {theme === 'dark' ? <HiSun style={{ color: '#fbbf24' }} /> : <HiMoon style={{ color: '#15803d' }} />}
           </button>
 
           {isAuthenticated ? (
@@ -111,15 +166,20 @@ const Navbar = () => {
                 alignItems: 'center',
                 gap: '1rem'
               }}>
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '0.4rem 0.8rem',
-                  borderRadius: '10px',
-                  background: 'rgba(99, 102, 241, 0.1)',
-                  border: '1px solid var(--border-color)'
-                }}>
+                <Link
+                  to="/profile"
+                  title="Edit profile"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    padding: '0.4rem 0.8rem',
+                    borderRadius: '10px',
+                    background: 'rgba(22, 163, 74, 0.1)',
+                    border: '1px solid var(--border-color)',
+                    textDecoration: 'none'
+                  }}
+                >
                   <HiUser style={{ color: 'var(--primary-light)' }} />
                   <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                     {user?.name}
@@ -127,7 +187,7 @@ const Navbar = () => {
                   <span className="badge badge-primary" style={{ fontSize: '0.65rem', padding: '0.15rem 0.5rem' }}>
                     {user?.role}
                   </span>
-                </div>
+                </Link>
                 <button
                   onClick={handleLogout}
                   style={{
@@ -193,7 +253,9 @@ const Navbar = () => {
             textDecoration: 'none',
             padding: '0.6rem 0',
             fontWeight: 500
-          }}>🔍 Find Services</Link>
+          }}>Find Services</Link>
+
+          {installButton(true)}
 
           <div style={{
             display: 'flex',
@@ -204,7 +266,9 @@ const Navbar = () => {
             fontWeight: 500,
             cursor: 'pointer'
           }} onClick={toggleTheme}>
-            <span>{theme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode'}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              {theme === 'dark' ? <><HiSun style={{ color: '#fbbf24' }} /> Light Mode</> : <><HiMoon style={{ color: '#15803d' }} /> Dark Mode</>}
+            </span>
             <div style={{
               width: '40px',
               height: '22px',
@@ -231,7 +295,12 @@ const Navbar = () => {
               <Link to={user?.role === 'provider' ? '/provider-dashboard' : '/dashboard'}
                 onClick={() => setMenuOpen(false)}
                 style={{ color: 'var(--text-secondary)', textDecoration: 'none', padding: '0.6rem 0', fontWeight: 500 }}>
-                📊 Dashboard
+                Dashboard
+              </Link>
+              <Link to="/profile"
+                onClick={() => setMenuOpen(false)}
+                style={{ color: 'var(--text-secondary)', textDecoration: 'none', padding: '0.6rem 0', fontWeight: 500 }}>
+                Profile Settings
               </Link>
               <div style={{ padding: '0.5rem 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                 Signed in as <strong style={{ color: 'var(--primary-light)' }}>{user?.name}</strong>
@@ -246,6 +315,49 @@ const Navbar = () => {
               <Link to="/register" onClick={() => setMenuOpen(false)} className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}>Sign Up</Link>
             </div>
           )}
+        </div>
+      )}
+
+      {installHelpOpen && (
+        <div
+          role="presentation"
+          onClick={() => setInstallHelpOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1000,
+            display: 'grid',
+            placeItems: 'center',
+            padding: '1rem',
+            background: 'rgba(0, 0, 0, 0.65)'
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="install-app-title"
+            onClick={(event) => event.stopPropagation()}
+            className="glass-strong"
+            style={{
+              width: 'min(100%, 440px)',
+              padding: '1.5rem',
+              borderRadius: '18px',
+              color: 'var(--text-primary)'
+            }}
+          >
+            <h2 id="install-app-title" style={{ marginBottom: '0.75rem' }}>Install LocalSkills</h2>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+              Add LocalSkills to your device for quick access from your home screen or desktop.
+            </p>
+            <ul style={{ color: 'var(--text-secondary)', paddingLeft: '1.25rem', marginBottom: '1.25rem' }}>
+              <li>Chrome or Edge: choose the install icon in the address bar, or use the browser menu.</li>
+              <li>Safari on iPhone or iPad: tap Share, then Add to Home Screen.</li>
+              <li>Safari on Mac: choose File, then Add to Dock.</li>
+            </ul>
+            <button type="button" className="btn-primary" onClick={() => setInstallHelpOpen(false)}>
+              Got it
+            </button>
+          </section>
         </div>
       )}
 

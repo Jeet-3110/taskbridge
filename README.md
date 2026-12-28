@@ -1,18 +1,30 @@
 # Local Skills on Demand 🛠️
 
-A premium full-stack platform connecting skilled service providers with local customers. Built with a modern Sky Blue aesthetic and Absolute Dark Mode support.
+A full-stack platform connecting skilled service providers with local customers. Built with a React + Vite frontend and a **Laravel 13 + Sanctum** REST API backend.
 
 ## 🚀 Quick Start
 
 ### 1. Prerequisites
-- **Node.js**: v16 or higher
-- **MongoDB**: Local installation or MongoDB Atlas URI
+- **PHP**: 8.3 or higher (with `pdo_sqlite` / `pdo_mysql`, `mbstring`, `openssl`, `curl`, `zip`)
+- **Composer**: v2.x
+- **Node.js**: v18 or higher (for the frontend)
 
-### 2. Backend Setup
+### 2. Backend Setup (Laravel)
 1. Navigate to the backend folder: `cd backend`
-2. Install dependencies: `npm install`
-3. Create a `.env` file based on `.env.example`
-4. Start the server: `npm run dev` (for development) or `npm start`
+2. Install dependencies: `composer install`
+3. Copy `.env.example` to `.env` (if not already present) and generate an app key:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+4. Ensure the SQLite database file exists (or configure MySQL/PostgreSQL in `.env`), then migrate and seed the demo data:
+   ```bash
+   php artisan migrate --seed
+   ```
+5. Start the API server on port `5000` (matching the Vite dev proxy):
+   ```bash
+   php artisan serve --port=5000
+   ```
 
 ### 3. Frontend Setup
 1. Navigate to the frontend folder: `cd frontend`
@@ -24,23 +36,30 @@ A premium full-stack platform connecting skilled service providers with local cu
 
 ## 🔑 Environment Variables
 
-### Backend (.env)
+### Backend (`backend/.env`)
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `PORT` | Server port | `5000` |
-| `MONGODB_URI` | MongoDB Connection String | `mongodb://localhost:27017/localskills` |
-| `JWT_SECRET` | Secret key for token encryption | `your_secret_key` |
-| `JWT_EXPIRE` | Token expiration time | `7d` |
+| `APP_URL` | API base URL | `http://localhost:5000` |
+| `DB_CONNECTION` | Database driver (`sqlite`, `mysql`, `pgsql`) | `sqlite` |
+| `GROQ_API_KEY` | Groq API key for the AI Assistant (`POST /api/ai/chat`) | *(empty)* |
+| `GROQ_MODEL` | Groq model name | `llama-3.3-70b-versatile` |
 
 ---
 
-## 🎨 Theme Features
-- **Sky Blue Theme**: Optimized for professional service discovery.
-- **Absolute Dark Mode**: Pure black backgrounds with high-visibility neon accents.
-- **Soothing Light Mode**: Non-white backgrounds to reduce eye strain.
-- **Reinforced UI**: 2.5px borders for maximum structural clarity.
+## 👤 Demo Accounts
+Password for all seeded demo accounts: `demo123`
+- **Customers**: `rahul@demo.com` (Mumbai), `priya@demo.com` (Delhi), `amit@demo.com` (Bangalore), and 5 more
+- **Providers**: `rajesh@demo.com` (Electrician, Mumbai), `suresh@demo.com` (Plumber, Mumbai), `anita@demo.com` (Tutor, Delhi), and 23 more
+
+---
 
 ## 📂 Project Structure
 - `/frontend`: React + Vite application
-- `/backend`: Node.js + Express + MongoDB API
-- `/backend/models`: Mongoose schemas for Users, Services, Bookings, etc.
+- `/backend`: Laravel 13 + Sanctum REST API
+  - `/backend/app/Http/Controllers/Api`: Auth, Services, Bookings, Reviews, Payments, Dashboard, and AI controllers
+  - `/backend/app/Http/Middleware`: Role-based authorization (`role`) middleware
+  - `/backend/app/Models`: Eloquent models (`User`, `Service`, `Booking`, `Review`, `Payment`)
+  - `/backend/app/Support/DistanceHelper.php`: Haversine distance & surcharge calculation
+  - `/backend/database/migrations`: Relational database schema
+  - `/backend/database/seeders`: Indian market demo dataset seeder
+  - `/backend/routes/api.php`: All REST API route definitions

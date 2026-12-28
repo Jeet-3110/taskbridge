@@ -1,27 +1,11 @@
 import { Link } from 'react-router-dom';
 import { HiStar, HiLocationMarker } from 'react-icons/hi';
-
-const categoryIcons = {
-  'Electrician': '⚡',
-  'Plumber': '🔧',
-  'Carpenter': '🪚',
-  'Cleaner': '🧹',
-  'Tutor': '📚',
-  'Mechanic': '🔩',
-  'Painter': '🎨',
-  'Gardener': '🌱',
-  'Cook': '👨‍🍳',
-  'Driver': '🚗',
-  'Pest Control': '🐛',
-  'AC Repair': '❄️',
-  'Appliance Repair': '🔌',
-  'Beauty & Salon': '💇',
-  'Fitness Trainer': '💪',
-  'Other': '🛠️'
-};
+import { Star, MapPin } from 'lucide-react';
+import { CATEGORY_ICONS } from '../utils/categoryIcons';
+import { Briefcase } from 'lucide-react';
 
 const ServiceCard = ({ service }) => {
-  const icon = categoryIcons[service.category] || '🛠️';
+  const Icon = CATEGORY_ICONS[service.category] || Briefcase;
 
   return (
     <Link
@@ -44,9 +28,24 @@ const ServiceCard = ({ service }) => {
           alignItems: 'center',
           justifyContent: 'center',
           fontSize: '3rem',
+          color: 'white',
           position: 'relative'
         }}>
-          <span style={{ filter: 'drop-shadow(0 2px 8px rgba(0,0,0,0.3))' }}>{icon}</span>
+          <div style={{
+            width: '68px',
+            height: '68px',
+            borderRadius: '20px',
+            background: 'rgba(255, 255, 255, 0.18)',
+            backdropFilter: 'blur(8px)',
+            border: '1px solid rgba(255, 255, 255, 0.3)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '2.2rem',
+            boxShadow: '0 8px 20px rgba(0, 0, 0, 0.18)'
+          }}>
+            <Icon size={34} strokeWidth={1.8} />
+          </div>
           <span className="badge badge-primary" style={{
             position: 'absolute',
             top: '0.75rem',
@@ -81,8 +80,8 @@ const ServiceCard = ({ service }) => {
               ...(service._isLocal || service.distance <= 15 ? { boxShadow: '0 0 8px rgba(16, 185, 129, 0.4)' } : {})
             }}>
               {service._isLocal || service.distance <= 15
-                ? `⭐ LOCAL • ${service.distance < 1 ? '<1' : service.distance} km`
-                : `📍 ${service.distance} km`}
+                ? <><Star size={11} fill="currentColor" /> LOCAL • {service.distance < 1 ? '<1' : service.distance} km</>
+                : <><MapPin size={11} /> {service.distance} km</>}
             </span>
           )}
         </div>
@@ -207,9 +206,9 @@ const getGradientColor = (category) => {
     'Appliance Repair': '#64748b, #475569',
     'Beauty & Salon': '#f472b6, #ec4899',
     'Fitness Trainer': '#a855f7, #9333ea',
-    'Other': '#0ea5e9, #0284c7'
+    'Other': '#16a34a, #059669'
   };
-  return map[category] || '#0ea5e9, #0284c7';
+  return map[category] || '#16a34a, #059669';
 };
 
 export default ServiceCard;

@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import API from '../api/axios';
 
 const AuthContext = createContext();
@@ -8,7 +9,7 @@ export const useAuth = () => useContext(AuthContext);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token'));
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !!localStorage.getItem('token'));
   const [userLocation, setUserLocation] = useState(() => {
     const saved = localStorage.getItem('userLocation');
     return saved ? JSON.parse(saved) : null;
@@ -16,20 +17,7 @@ export const AuthProvider = ({ children }) => {
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState(null);
 
-  useEffect(() => {
-    if (token) {
-      fetchUser();
-    } else {
-      setLoading(false);
-    }
-  }, []);
-
-  // Detect user's live location on mount
-  useEffect(() => {
-    detectLocation();
-  }, []);
-
-  const detectLocation = () => {
+  const detectLocation = useCallback(() => {
     if (!navigator.geolocation) {
       setLocationError('Geolocation is not supported by your browser');
       return;
@@ -65,7 +53,7 @@ export const AuthProvider = ({ children }) => {
             addr.postcode || ''
           ].filter(Boolean);
           loc.fullAddress = parts.join(', ');
-        } catch (e) {
+        } catch {
           loc.city = 'Unknown';
           loc.state = '';
           loc.displayName = 'Location detected';
@@ -84,9 +72,16 @@ export const AuthProvider = ({ children }) => {
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
     );
-  };
+  }, []);
 
-  const fetchUser = async () => {
+  const logout = useCallback(() => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  const fetchUser = useCallback(async () => {
     try {
       const res = await API.get('/auth/me');
       setUser(res.data.user);
@@ -96,7 +91,19 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [logout]);
+
+  useEffect(() => {
+    if (token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      fetchUser();
+    }
+  }, [token, fetchUser]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    detectLocation();
+  }, [detectLocation]);
 
   const login = async (email, password) => {
     const res = await API.post('/auth/login', { email, password });
@@ -116,13 +123,6 @@ export const AuthProvider = ({ children }) => {
     setToken(newToken);
     setUser(userData);
     return userData;
-  };
-
-  const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setToken(null);
-    setUser(null);
   };
 
   const updateUser = (userData) => {

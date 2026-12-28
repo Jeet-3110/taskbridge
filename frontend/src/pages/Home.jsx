@@ -1,38 +1,56 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { HiSearch, HiStar, HiShieldCheck, HiLightningBolt, HiClock, HiUserGroup, HiCollection, HiClipboardCheck, HiTrendingUp } from 'react-icons/hi';
+import { Link, useNavigate } from 'react-router-dom';
+import { HiSearch, HiStar, HiLightningBolt, HiUserGroup, HiCollection, HiClipboardCheck, HiTrendingUp } from 'react-icons/hi';
+import { Rocket, Wrench } from 'lucide-react';
 import API from '../api/axios';
+import { getCategoryIcon } from '../utils/categoryIcons';
 
 const categories = [
-  { name: 'Electrician', icon: '⚡', color: '#f59e0b' },
-  { name: 'Plumber', icon: '🔧', color: '#3b82f6' },
-  { name: 'Carpenter', icon: '🪚', color: '#a16207' },
-  { name: 'Cleaner', icon: '🧹', color: '#10b981' },
-  { name: 'Tutor', icon: '📚', color: '#8b5cf6' },
-  { name: 'Mechanic', icon: '🔩', color: '#6b7280' },
-  { name: 'Painter', icon: '🎨', color: '#ec4899' },
-  { name: 'AC Repair', icon: '❄️', color: '#0ea5e9' },
-  { name: 'Cook', icon: '👨‍🍳', color: '#f97316' },
-  { name: 'Beauty & Salon', icon: '💇', color: '#f472b6' },
-  { name: 'Fitness Trainer', icon: '💪', color: '#a855f7' },
-  { name: 'Gardener', icon: '🌱', color: '#22c55e' },
+  { name: 'Electrician' },
+  { name: 'Plumber' },
+  { name: 'Carpenter' },
+  { name: 'Cleaner' },
+  { name: 'Tutor' },
+  { name: 'Mechanic' },
+  { name: 'Painter' },
+  { name: 'AC Repair' },
+  { name: 'Cook' },
+  { name: 'Beauty & Salon' },
+  { name: 'Fitness Trainer' },
+  { name: 'Gardener' },
 ];
 
 const steps = [
   { icon: <HiSearch />, title: 'Search', desc: 'Find the service you need' },
-  { icon: <HiUserGroup />, title: 'Choose', desc: 'Pick a trusted provider' },
+  { icon: <HiUserGroup />, title: 'Choose', desc: 'Pick a provider' },
   { icon: <HiClipboardCheck />, title: 'Book', desc: 'Schedule at your convenience' },
   { icon: <HiStar />, title: 'Review', desc: 'Rate your experience' },
 ];
 
 const Home = () => {
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const [stats, setStats] = useState({ totalProviders: 0, totalServices: 0, totalBookings: 0, totalUsers: 0 });
+  const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState(false);
+  const [categoryCounts, setCategoryCounts] = useState(null);
+  const [categoryCountsError, setCategoryCountsError] = useState(false);
 
   useEffect(() => {
     API.get('/dashboard/platform-stats')
       .then(res => setStats(res.data.stats))
-      .catch(() => {});
+      .catch(error => {
+        console.error('Failed to fetch platform stats:', error);
+        setStatsError(true);
+      })
+      .finally(() => setStatsLoading(false));
+
+    API.get('/services/category-counts')
+      .then(res => setCategoryCounts(res.data.counts))
+      .catch(error => {
+        console.error('Failed to fetch category counts:', error);
+        setCategoryCountsError(true);
+      });
   }, []);
 
   return (
@@ -52,7 +70,7 @@ const Home = () => {
           width: '500px',
           height: '500px',
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(22, 163, 74, 0.14) 0%, transparent 70%)',
           top: '-100px',
           right: '-100px',
           pointerEvents: 'none'
@@ -62,7 +80,7 @@ const Home = () => {
           width: '400px',
           height: '400px',
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(6, 182, 212, 0.1) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(5, 150, 105, 0.12) 0%, transparent 70%)',
           bottom: '-50px',
           left: '-50px',
           pointerEvents: 'none'
@@ -74,9 +92,11 @@ const Home = () => {
               fontSize: '0.85rem',
               padding: '0.5rem 1.25rem',
               marginBottom: '1.5rem',
-              display: 'inline-flex'
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem'
             }}>
-              🚀 India's #1 Local Services Platform
+              <Rocket size={15} /> Local services, made simple
             </span>
           </div>
 
@@ -88,7 +108,7 @@ const Home = () => {
             maxWidth: '800px',
             margin: '0 auto 1.5rem'
           }}>
-            Find Trusted{' '}
+            Find Local{' '}
             <span className="gradient-text">Local Professionals</span>{' '}
             On Demand
           </h1>
@@ -100,7 +120,7 @@ const Home = () => {
             margin: '0 auto 2.5rem',
             lineHeight: 1.7
           }}>
-            Connect with electricians, plumbers, tutors, and more — book instantly, pay securely, and rate your experience.
+            Find local professionals, request a booking, and share your experience.
           </p>
 
           {/* Search Bar */}
@@ -130,7 +150,7 @@ const Home = () => {
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && search.trim()) {
-                      window.location.href = `/services?search=${encodeURIComponent(search)}`;
+                      navigate(`/services?search=${encodeURIComponent(search.trim())}`);
                     }
                   }}
                   style={{
@@ -170,13 +190,13 @@ const Home = () => {
             fontSize: '0.85rem'
           }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <HiShieldCheck style={{ color: 'var(--success)' }} /> Verified Providers
+              <HiUserGroup style={{ color: 'var(--success)' }} /> Local service providers
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <HiLightningBolt style={{ color: '#fbbf24' }} /> Instant Booking
+              <HiLightningBolt style={{ color: '#fbbf24' }} /> Easy online booking
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <HiClock style={{ color: 'var(--accent-light)' }} /> 24/7 Support
+              <HiStar style={{ color: 'var(--accent-light)' }} /> Customer reviews
             </span>
           </div>
         </div>
@@ -197,37 +217,51 @@ const Home = () => {
 
           <div className="stagger" style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-            gap: '1rem'
+            gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))',
+            gap: '1rem',
+            maxWidth: '1120px',
+            margin: '0 auto'
           }}>
-            {categories.map((cat) => (
-              <Link
-                key={cat.name}
-                to={`/services?category=${cat.name}`}
-                className="card animate-fadeIn"
-                style={{
-                  textDecoration: 'none',
-                  textAlign: 'center',
-                  padding: '1.5rem 1rem',
-                  cursor: 'pointer'
-                }}
-              >
-                <div style={{
-                  fontSize: '2.5rem',
-                  marginBottom: '0.75rem',
-                  filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.2))'
-                }}>
-                  {cat.icon}
-                </div>
-                <span style={{
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  color: 'var(--text-primary)'
-                }}>
-                  {cat.name}
-                </span>
-              </Link>
-            ))}
+            {categories.map((cat) => {
+              const Icon = getCategoryIcon(cat.name);
+              return (
+                <Link
+                  key={cat.name}
+                  to={`/services?category=${encodeURIComponent(cat.name)}`}
+                  className="card animate-fadeIn"
+                  style={{
+                    textDecoration: 'none',
+                    textAlign: 'center',
+                    padding: '1.25rem 1rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '0.75rem'
+                  }}
+                >
+                  <div className="category-icon-tile">
+                    <Icon size={30} strokeWidth={1.75} />
+                  </div>
+                  <span style={{
+                    fontSize: '0.88rem',
+                    fontWeight: 600,
+                    color: 'var(--text-primary)'
+                  }}>
+                    {cat.name}
+                  </span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    {categoryCountsError
+                      ? 'Availability unavailable'
+                      : categoryCounts === null
+                        ? 'Loading availability...'
+                        : categoryCounts[cat.name] > 0
+                          ? `${categoryCounts[cat.name]} ${categoryCounts[cat.name] === 1 ? 'service' : 'services'}`
+                          : 'No listings yet'}
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -269,7 +303,7 @@ const Home = () => {
                   fontSize: '1.75rem',
                   color: 'white',
                   margin: '0 auto 1.25rem',
-                  boxShadow: '0 4px 20px rgba(99, 102, 241, 0.3)'
+                  boxShadow: '0 4px 20px rgba(22, 163, 74, 0.35)'
                 }}>
                   {step.icon}
                 </div>
@@ -280,7 +314,7 @@ const Home = () => {
                   transform: 'translateX(-50%)',
                   fontSize: '3rem',
                   fontWeight: 900,
-                  color: 'rgba(99, 102, 241, 0.07)'
+                  color: 'rgba(22, 163, 74, 0.08)'
                 }}>
                   {i + 1}
                 </span>
@@ -301,10 +335,10 @@ const Home = () => {
             gap: '1.5rem'
           }}>
             {[
-              { icon: <HiUserGroup />, label: 'Service Providers', value: stats.totalProviders, color: 'var(--primary-light)' },
-              { icon: <HiCollection />, label: 'Active Services', value: stats.totalServices, color: 'var(--accent-light)' },
-              { icon: <HiClipboardCheck />, label: 'Bookings Made', value: stats.totalBookings, color: 'var(--success)' },
-              { icon: <HiTrendingUp />, label: 'Happy Customers', value: stats.totalUsers, color: '#fbbf24' },
+              { icon: <HiUserGroup />, label: 'Service Providers', value: stats?.totalProviders, color: 'var(--primary-light)' },
+              { icon: <HiCollection />, label: 'Active Services', value: stats?.totalServices, color: 'var(--accent-light)' },
+              { icon: <HiClipboardCheck />, label: 'Bookings Made', value: stats?.totalBookings, color: 'var(--success)' },
+              { icon: <HiTrendingUp />, label: 'Customers', value: stats?.totalUsers, color: '#fbbf24' },
             ].map((stat, i) => (
               <div key={i} className="glass" style={{
                 textAlign: 'center',
@@ -320,7 +354,7 @@ const Home = () => {
                   color: stat.color,
                   marginBottom: '0.5rem'
                 }}>
-                  {stat.value}+
+                  {statsLoading ? '...' : statsError ? '—' : stat.value.toLocaleString()}
                 </div>
                 <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 500 }}>
                   {stat.label}
@@ -328,6 +362,11 @@ const Home = () => {
               </div>
             ))}
           </div>
+          {statsError && (
+            <p role="status" style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '1.25rem' }}>
+              Platform statistics are temporarily unavailable.
+            </p>
+          )}
         </div>
       </section>
 
@@ -342,14 +381,14 @@ const Home = () => {
             Ready to <span className="gradient-text-2">Get Started?</span>
           </h2>
           <p style={{ color: 'var(--text-muted)', marginBottom: '2rem', maxWidth: '500px', margin: '0 auto 2rem' }}>
-            Join thousands of users and providers on the platform.
+            Create an account to find a service or offer your skills.
           </p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link to="/register" className="btn-primary" style={{ padding: '1rem 2.5rem', fontSize: '1.05rem' }}>
-              🚀 Join as Customer
+              <Rocket size={18} /> Join as Customer
             </Link>
-            <Link to="/register" className="btn-secondary" style={{ padding: '1rem 2.5rem', fontSize: '1.05rem' }}>
-              🛠️ Become a Provider
+            <Link to="/register?role=provider" className="btn-secondary" style={{ padding: '1rem 2.5rem', fontSize: '1.05rem' }}>
+              <Wrench size={18} /> Become a Provider
             </Link>
           </div>
         </div>

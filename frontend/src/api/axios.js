@@ -7,7 +7,7 @@ const API = axios.create({
   }
 });
 
-// Add JWT token to requests
+// Add Bearer token to requests
 API.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
@@ -16,11 +16,14 @@ API.interceptors.request.use((config) => {
   return config;
 });
 
-// Handle response errors
+// Handle expired/invalid tokens without hijacking login/register errors
 API.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestUrl = error.config?.url || '';
+    const isAuthAttempt = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+
+    if (error.response?.status === 401 && !isAuthAttempt) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       if (window.location.pathname !== '/login') {

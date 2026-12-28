@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { HiStar, HiLocationMarker, HiClock, HiCash, HiPhone, HiMail, HiArrowLeft } from 'react-icons/hi';
+import { CheckCircle2, MapPin, Car, Star, User, Calendar, Ban } from 'lucide-react';
 import API from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import BookingModal from '../components/BookingModal';
@@ -17,12 +18,7 @@ const ServiceDetail = () => {
   const [showBooking, setShowBooking] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
 
-  useEffect(() => {
-    fetchService();
-    fetchReviews();
-  }, [id, userLocation]);
-
-  const fetchService = async () => {
+  const fetchService = useCallback(async () => {
     try {
       const params = {};
       if (userLocation?.lat && userLocation?.lng) {
@@ -37,18 +33,24 @@ const ServiceDetail = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, navigate, userLocation]);
 
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
     try {
       const res = await API.get(`/reviews/service/${id}`);
       setReviews(res.data.reviews);
     } catch (error) {
       console.error('Failed to fetch reviews:', error);
     }
-  };
+  }, [id]);
 
-  const handleBookingSuccess = (booking) => {
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchService();
+    fetchReviews();
+  }, [fetchService, fetchReviews]);
+
+  const handleBookingSuccess = () => {
     setShowBooking(false);
     setBookingSuccess(true);
     setTimeout(() => setBookingSuccess(false), 5000);
@@ -96,7 +98,7 @@ const ServiceDetail = () => {
             gap: '0.5rem',
             fontWeight: 600
           }}>
-            ✅ Booking created successfully! Check your dashboard for status.
+            <CheckCircle2 size={18} /> Booking created successfully! Check your dashboard for status.
           </div>
         )}
 
@@ -172,7 +174,7 @@ const ServiceDetail = () => {
                           : { background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#f87171' }
                     )
                   }}>
-                    📍 {service.distance < 1 ? 'Less than 1' : service.distance} km from you
+                    <MapPin size={14} /> {service.distance < 1 ? 'Less than 1' : service.distance} km from you
                     {service.distance <= 5 && ' — Nearby!'}
                   </span>
                   {service.distanceSurcharge > 0 && (
@@ -188,7 +190,7 @@ const ServiceDetail = () => {
                       alignItems: 'center',
                       gap: '0.3rem'
                     }}>
-                      🚗 +₹{service.distanceSurcharge} travel charge applies
+                      <Car size={14} /> +₹{service.distanceSurcharge} travel charge applies
                     </span>
                   )}
                 </div>
@@ -207,8 +209,8 @@ const ServiceDetail = () => {
 
             {/* Reviews */}
             <div className="card animate-fadeIn" style={{ animationDelay: '0.1s' }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1.25rem' }}>
-                ⭐ Reviews ({reviews.length})
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <Star size={18} color="#fbbf24" fill="#fbbf24" /> Reviews ({reviews.length})
               </h3>
 
               {reviews.length === 0 ? (
@@ -261,7 +263,9 @@ const ServiceDetail = () => {
           <div style={{ position: 'sticky', top: '5rem' }}>
             {/* Provider Card */}
             <div className="card animate-fadeIn" style={{ marginBottom: '1.5rem', animationDelay: '0.15s' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '1rem' }}>👤 Service Provider</h3>
+              <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <User size={17} color="var(--primary-light)" /> Service Provider
+              </h3>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
                 <div style={{
@@ -279,7 +283,12 @@ const ServiceDetail = () => {
                   {provider?.name?.charAt(0)?.toUpperCase() || '?'}
                 </div>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '1rem' }}>{provider?.name}</div>
+                  <Link
+                    to={`/providers/${provider?._id}`}
+                    style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', textDecoration: 'none' }}
+                  >
+                    {provider?.name}
+                  </Link>
                   <StarRating rating={provider?.avgRating || 0} size="0.85rem" showCount count={provider?.totalReviews || 0} />
                 </div>
               </div>
@@ -334,8 +343,8 @@ const ServiceDetail = () => {
               }}
             >
               {user?.role === 'provider'
-                ? '🚫 Providers cannot book'
-                : `📅 Book Now — ₹${service.price + (service.distanceSurcharge || 0)}`}
+                ? <><Ban size={18} /> Providers cannot book</>
+                : <><Calendar size={18} /> Book Now — ₹{service.price + (service.distanceSurcharge || 0)}</>}
             </button>
             {service.distanceSurcharge > 0 && (
               <p style={{ textAlign: 'center', marginTop: '0.4rem', color: '#fbbf24', fontSize: '0.75rem', fontWeight: 600 }}>

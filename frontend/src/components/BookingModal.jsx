@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { HiX, HiCalendar, HiClock, HiCash, HiLocationMarker } from 'react-icons/hi';
+import { Calendar, FileText, CheckCircle2, MapPin, Car } from 'lucide-react';
 import API from '../api/axios';
 
 const timeSlots = [
@@ -71,8 +72,8 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
           justifyContent: 'space-between',
           marginBottom: '1.5rem'
         }}>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-            📅 Book Service
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+            <Calendar size={20} color="var(--primary-light)" /> Book Service
           </h2>
           <button onClick={onClose} style={{
             background: 'none',
@@ -176,7 +177,7 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
                     gap: '0.25rem'
                   }}
                 >
-                  📍 Use Current Location
+                  <MapPin size={13} /> Use Current Location
                 </button>
               )}
             </div>
@@ -189,15 +190,15 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
             />
             {address && userLocation?.fullAddress === address && (
               <div style={{ fontSize: '0.7rem', color: '#34d399', marginTop: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                ✅ Auto-filled from your GPS location
+                <CheckCircle2 size={13} /> Auto-filled from your GPS location
               </div>
             )}
           </div>
 
           {/* Notes */}
           <div>
-            <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem', display: 'block' }}>
-              📝 Notes (optional)
+            <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <FileText size={15} /> Notes (optional)
             </label>
             <textarea
               className="input-field"
@@ -225,7 +226,7 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                   <span style={{ color: '#fbbf24', fontWeight: 500, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                    🚗 Travel Charge
+                    <Car size={14} /> Travel Charge
                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                       ({service.distance} km)
                     </span>
@@ -262,7 +263,7 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
                 : { background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)', color: '#34d399' }
               )
             }}>
-              📍 Provider is {service.distance < 1 ? 'less than 1' : service.distance} km from your location
+              <MapPin size={14} style={{ flexShrink: 0 }} /> Provider is {service.distance < 1 ? 'less than 1' : service.distance} km from your location
               {surcharge === 0 && ' — No extra travel charge!'}
             </div>
           )}
@@ -279,7 +280,7 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
               opacity: loading ? 0.7 : 1
             }}
           >
-            {loading ? '⏳ Booking...' : `✅ Confirm Booking — ₹${totalPrice}`}
+            {loading ? 'Booking...' : <><CheckCircle2 size={18} /> Confirm Booking — ₹{totalPrice}</>}
           </button>
         </form>
       </div>

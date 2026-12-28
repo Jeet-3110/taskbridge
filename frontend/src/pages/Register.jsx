@@ -1,26 +1,36 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { HiMail, HiLockClosed, HiUser, HiPhone, HiLocationMarker, HiArrowRight } from 'react-icons/hi';
+import { HiMail, HiLockClosed, HiUser, HiPhone, HiLocationMarker, HiArrowRight, HiEye, HiEyeOff } from 'react-icons/hi';
 import { MdHandyman } from 'react-icons/md';
 
 const Register = () => {
+  const [searchParams] = useSearchParams();
+  const initialRole = searchParams.get('role') === 'provider' ? 'provider' : 'user';
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
-    role: 'user',
+    role: initialRole,
     phone: '',
     city: '',
     state: '',
     skills: '',
     bio: ''
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { register } = useAuth();
+  const { register, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      navigate(user.role === 'provider' ? '/provider-dashboard' : '/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, user, navigate]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -54,8 +64,8 @@ const Register = () => {
         data.bio = formData.bio;
       }
 
-      const user = await register(data);
-      navigate(user.role === 'provider' ? '/provider-dashboard' : '/dashboard');
+      const registeredUser = await register(data);
+      navigate(registeredUser.role === 'provider' ? '/provider-dashboard' : '/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Registration failed');
     } finally {
@@ -78,7 +88,6 @@ const Register = () => {
         padding: '2.5rem',
         position: 'relative'
       }}>
-        {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <div style={{
             width: '60px',
@@ -89,7 +98,7 @@ const Register = () => {
             alignItems: 'center',
             justifyContent: 'center',
             margin: '0 auto 1rem',
-            boxShadow: '0 4px 20px rgba(139, 92, 246, 0.3)'
+            boxShadow: '0 4px 20px rgba(22, 163, 74, 0.35)'
           }}>
             <MdHandyman style={{ fontSize: '1.8rem', color: 'white' }} />
           </div>
@@ -112,7 +121,6 @@ const Register = () => {
           </div>
         )}
 
-        {/* Role Toggle */}
         <div style={{
           display: 'flex',
           background: 'var(--bg-surface)',
@@ -122,8 +130,8 @@ const Register = () => {
           border: '1px solid var(--border-color)'
         }}>
           {[
-            { value: 'user', label: '🧑 Customer' },
-            { value: 'provider', label: '🛠️ Service Provider' }
+            { value: 'user', label: 'Customer' },
+            { value: 'provider', label: 'Service Provider' }
           ].map(opt => (
             <button
               key={opt.value}
@@ -140,7 +148,7 @@ const Register = () => {
                 transition: 'all 0.3s',
                 fontFamily: 'Inter, sans-serif',
                 ...(formData.role === opt.value
-                  ? { background: 'var(--gradient-1)', color: 'white', boxShadow: '0 2px 10px rgba(99, 102, 241, 0.3)' }
+                  ? { background: 'var(--gradient-1)', color: 'white', boxShadow: '0 2px 10px rgba(22, 163, 74, 0.35)' }
                   : { background: 'transparent', color: 'var(--text-muted)' }
                 )
               }}
@@ -151,7 +159,7 @@ const Register = () => {
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-grid-2">
             <div>
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <HiUser /> Full Name
@@ -173,22 +181,51 @@ const Register = () => {
             <input type="email" name="email" className="input-field" placeholder="you@example.com" value={formData.email} onChange={handleChange} required />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-grid-2">
             <div>
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <HiLockClosed /> Password
               </label>
-              <input type="password" name="password" className="input-field" placeholder="••••••••" value={formData.password} onChange={handleChange} required minLength={6} />
+              <div className="password-wrapper">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  className="input-field"
+                  placeholder="••••••••"
+                  value={formData.password}
+                  onChange={handleChange}
+                  style={{ paddingRight: '2.75rem' }}
+                  required
+                  minLength={6}
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <HiEyeOff /> : <HiEye />}
+                </button>
+              </div>
             </div>
             <div>
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <HiLockClosed /> Confirm
               </label>
-              <input type="password" name="confirmPassword" className="input-field" placeholder="••••••••" value={formData.confirmPassword} onChange={handleChange} required minLength={6} />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                name="confirmPassword"
+                className="input-field"
+                placeholder="••••••••"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                required
+                minLength={6}
+              />
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-grid-2">
             <div>
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <HiLocationMarker /> City
@@ -203,18 +240,17 @@ const Register = () => {
             </div>
           </div>
 
-          {/* Provider-specific fields */}
           {formData.role === 'provider' && (
             <>
               <div>
                 <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'block' }}>
-                  🛠️ Skills (comma separated)
+                  Skills (comma separated)
                 </label>
                 <input type="text" name="skills" className="input-field" placeholder="e.g. Wiring, Fan Installation, MCB Repair" value={formData.skills} onChange={handleChange} />
               </div>
               <div>
                 <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'block' }}>
-                  📝 Bio
+                  Bio
                 </label>
                 <textarea name="bio" className="input-field" rows={3} placeholder="Tell customers about your experience..." value={formData.bio} onChange={handleChange} style={{ resize: 'vertical' }} />
               </div>
@@ -234,7 +270,7 @@ const Register = () => {
               opacity: loading ? 0.7 : 1
             }}
           >
-            {loading ? '⏳ Creating Account...' : <>Create Account <HiArrowRight /></>}
+            {loading ? 'Creating Account...' : <>Create Account <HiArrowRight /></>}
           </button>
         </form>
 

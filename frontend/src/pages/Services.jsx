@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { HiSearch, HiAdjustments, HiX, HiLocationMarker } from 'react-icons/hi';
+import { Star, MapPin, Search } from 'lucide-react';
 import API from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import ServiceCard from '../components/ServiceCard';
@@ -13,44 +14,39 @@ const Services = () => {
   const { userLocation, locationLoading, detectLocation } = useAuth();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [category, setCategory] = useState(searchParams.get('category') || 'All');
   const [sort, setSort] = useState(userLocation ? 'nearby' : 'newest');
   const [city, setCity] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [minRating, setMinRating] = useState('');
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [localCount, setLocalCount] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
 
-  useEffect(() => {
-    fetchServices();
-  }, [category, sort, currentPage, userLocation]);
-
-  useEffect(() => {
-    const urlSearch = searchParams.get('search');
-    const urlCategory = searchParams.get('category');
-    if (urlSearch) setSearch(urlSearch);
-    if (urlCategory) setCategory(urlCategory);
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (userLocation && sort === 'newest') {
-      setSort('nearby');
-    }
-  }, [userLocation]);
-
-  const fetchServices = async () => {
+  const fetchServices = useCallback(async (overrides = {}) => {
     setLoading(true);
     try {
-      const params = {
-        page: currentPage,
-        limit: 12,
-        sort
-      };
-      if (search.trim()) params.search = search.trim();
-      if (category !== 'All') params.category = category;
-      if (city.trim()) params.city = city.trim();
+      const qSearch = overrides.search !== undefined ? overrides.search : search;
+      const qCategory = overrides.category !== undefined ? overrides.category : category;
+      const qCity = overrides.city !== undefined ? overrides.city : city;
+      const qMinPrice = overrides.minPrice !== undefined ? overrides.minPrice : minPrice;
+      const qMaxPrice = overrides.maxPrice !== undefined ? overrides.maxPrice : maxPrice;
+      const qRating = overrides.minRating !== undefined ? overrides.minRating : minRating;
+      const qSort = overrides.sort !== undefined ? overrides.sort : sort;
+      const qPage = overrides.page !== undefined ? overrides.page : currentPage;
+
+      const params = { page: qPage, limit: 12, sort: qSort };
+      if (qSearch.trim()) params.search = qSearch.trim();
+      if (qCategory !== 'All') params.category = qCategory;
+      if (qCity.trim()) params.city = qCity.trim();
+      if (qMinPrice !== '') params.minPrice = qMinPrice;
+      if (qMaxPrice !== '') params.maxPrice = qMaxPrice;
+      if (qRating !== '') params.rating = qRating;
 
       if (userLocation?.lat && userLocation?.lng) {
         params.lat = userLocation.lat;
@@ -62,31 +58,56 @@ const Services = () => {
       setTotalPages(res.data.totalPages);
       setTotal(res.data.total);
       setLocalCount(res.data.localCount || 0);
+      setFetchError(false);
     } catch (error) {
       console.error('Failed to fetch services:', error);
+      setFetchError(true);
     } finally {
       setLoading(false);
     }
-  };
+  }, [search, category, city, minPrice, maxPrice, minRating, sort, currentPage, userLocation]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchServices();
+  }, [category, sort, currentPage, userLocation, fetchServices]);
 
   const handleSearch = (e) => {
     e.preventDefault();
     setCurrentPage(1);
-    fetchServices();
+    fetchServices({ page: 1 });
   };
 
   const clearFilters = () => {
+    const defaultSort = userLocation ? 'nearby' : 'newest';
     setSearch('');
     setCategory('All');
-    setSort(userLocation ? 'nearby' : 'newest');
+    setSort(defaultSort);
     setCity('');
+    setMinPrice('');
+    setMaxPrice('');
+    setMinRating('');
     setCurrentPage(1);
     setSearchParams({});
+    fetchServices({
+      search: '',
+      category: 'All',
+      sort: defaultSort,
+      city: '',
+      minPrice: '',
+      maxPrice: '',
+      minRating: '',
+      page: 1
+    });
   };
 
-  // Split services into local (≤15km) and others
-  const nearbyServices = services.filter(s => s._isLocal || (s.distance != null && s.distance <= 15));
-  const otherServices = services.filter(s => !s._isLocal && (s.distance == null || s.distance > 15));
+  const hasActiveFilters = Boolean(search || category !== 'All' || city || minPrice || maxPrice || minRating);
+  const nearbyServices = userLocation
+    ? services.filter(s => s._isLocal || (s.distance != null && s.distance <= 15))
+    : [];
+  const otherServices = userLocation
+    ? services.filter(s => !s._isLocal && (s.distance == null || s.distance > 15))
+    : [];
 
   return (
     <div style={{ minHeight: '80vh' }}>
@@ -100,7 +121,7 @@ const Services = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div>
               <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.4rem' }}>
-                🔍 Find <span className="gradient-text">Services</span>
+                Find <span className="gradient-text">Services</span>
               </h1>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
                 {total} services available
@@ -132,7 +153,7 @@ const Services = () => {
               {locationLoading ? (
                 'Detecting location...'
               ) : userLocation ? (
-                <>📍 {userLocation.displayName}</>
+                <span>{userLocation.displayName}</span>
               ) : (
                 <button onClick={detectLocation} style={{
                   background: 'none', border: 'none', color: 'inherit', cursor: 'pointer',
@@ -174,11 +195,10 @@ const Services = () => {
               type="button"
               className="btn-secondary"
               onClick={() => setShowFilters(!showFilters)}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}
             >
               <HiAdjustments /> Filters
             </button>
-            {(search || category !== 'All' || city) && (
+            {hasActiveFilters && (
               <button type="button" onClick={clearFilters} style={{
                 background: 'rgba(239, 68, 68, 0.1)',
                 border: '1px solid rgba(239, 68, 68, 0.2)',
@@ -201,7 +221,7 @@ const Services = () => {
           {showFilters && (
             <div className="animate-slideUp" style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
               gap: '1rem',
               marginTop: '1rem',
               padding: '1.25rem',
@@ -220,14 +240,55 @@ const Services = () => {
                 />
               </div>
               <div>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'block' }}>Min Price (₹)</label>
+                <input
+                  type="number"
+                  className="input-field"
+                  placeholder="0"
+                  min="0"
+                  value={minPrice}
+                  onChange={(e) => setMinPrice(e.target.value)}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'block' }}>Max Price (₹)</label>
+                <input
+                  type="number"
+                  className="input-field"
+                  placeholder="Any"
+                  min="0"
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(e.target.value)}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'block' }}>Min Rating</label>
+                <select className="input-field" value={minRating} onChange={(e) => setMinRating(e.target.value)}>
+                  <option value="">Any Rating</option>
+                  <option value="4.5">4.5★ & up</option>
+                  <option value="4">4.0★ & up</option>
+                  <option value="3">3.0★ & up</option>
+                </select>
+              </div>
+              <div>
                 <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'block' }}>Sort By</label>
-                <select className="input-field" value={sort} onChange={(e) => setSort(e.target.value)}>
-                  {userLocation && <option value="nearby">📍 Nearest First</option>}
+                <select className="input-field" value={sort} onChange={(e) => { setSort(e.target.value); setCurrentPage(1); }}>
+                  {userLocation && <option value="nearby">Nearest First</option>}
                   <option value="newest">Newest First</option>
                   <option value="price_low">Price: Low to High</option>
                   <option value="price_high">Price: High to Low</option>
                   <option value="rating">Highest Rated</option>
                 </select>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                  onClick={() => { setCurrentPage(1); fetchServices({ page: 1 }); }}
+                >
+                  Apply Filters
+                </button>
               </div>
             </div>
           )}
@@ -259,7 +320,7 @@ const Services = () => {
                 transition: 'all 0.2s',
                 fontFamily: 'Inter, sans-serif',
                 ...(category === cat
-                  ? { background: 'var(--gradient-1)', color: 'white', boxShadow: '0 2px 10px rgba(99, 102, 241, 0.3)' }
+                  ? { background: 'var(--gradient-1)', color: 'white', boxShadow: '0 2px 10px rgba(22, 163, 74, 0.35)' }
                   : { background: 'var(--bg-card)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
                 )
               }}
@@ -272,13 +333,29 @@ const Services = () => {
         {/* Results */}
         {loading ? (
           <LoadingSpinner />
+        ) : fetchError ? (
+          <div style={{
+            textAlign: 'center',
+            padding: '4rem 2rem',
+            color: 'var(--text-muted)'
+          }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
+              Services Could Not Be Loaded
+            </h3>
+            <p style={{ fontSize: '0.9rem' }}>Please check your connection and try again.</p>
+            <button onClick={() => fetchServices()} className="btn-primary" style={{ marginTop: '1.5rem' }}>
+              Try Again
+            </button>
+          </div>
         ) : services.length === 0 ? (
           <div style={{
             textAlign: 'center',
             padding: '4rem 2rem',
             color: 'var(--text-muted)'
           }}>
-            <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🔍</div>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem', color: 'var(--primary-light)' }}>
+              <Search size={48} strokeWidth={1.6} />
+            </div>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
               No Services Found
             </h3>
@@ -289,93 +366,92 @@ const Services = () => {
           </div>
         ) : (
           <>
-            {/* Nearby Workers Section */}
-            {nearbyServices.length > 0 && (
-              <div style={{ marginBottom: '2rem' }}>
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.6rem',
-                  marginBottom: '1rem',
-                  padding: '0.75rem 1.1rem',
-                  background: 'rgba(16, 185, 129, 0.08)',
-                  border: '1px solid rgba(16, 185, 129, 0.2)',
-                  borderRadius: '12px'
-                }}>
-                  <span style={{ fontSize: '1.3rem' }}>⭐</span>
-                  <div>
-                    <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#34d399', margin: 0 }}>
-                      Nearby Workers
-                    </h3>
-                    <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0 }}>
-                      Within 15 km · No travel charge
-                    </p>
-                  </div>
-                  <span style={{
-                    marginLeft: 'auto',
-                    background: 'rgba(16, 185, 129, 0.15)',
-                    color: '#34d399',
-                    padding: '0.25rem 0.65rem',
-                    borderRadius: '8px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700
-                  }}>
-                    {nearbyServices.length} found
-                  </span>
-                </div>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                  gap: '1.5rem'
-                }} className="stagger">
-                  {nearbyServices.map(service => (
-                    <div key={service._id} className="animate-fadeIn">
-                      <ServiceCard service={service} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Other Workers */}
-            {otherServices.length > 0 && (
-              <div>
+            {userLocation ? (
+              <>
                 {nearbyServices.length > 0 && (
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    marginBottom: '1rem',
-                    padding: '0.6rem 1rem',
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: '12px'
-                  }}>
-                    <span style={{ fontSize: '1.1rem' }}>📍</span>
-                    <h3 style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-secondary)', margin: 0 }}>
-                      Other Workers
-                    </h3>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                      — farther away, travel charge may apply
-                    </span>
+                  <div style={{ marginBottom: '2rem' }}>
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.6rem',
+                      marginBottom: '1rem',
+                      padding: '0.75rem 1.1rem',
+                      background: 'rgba(16, 185, 129, 0.08)',
+                      border: '1px solid rgba(16, 185, 129, 0.2)',
+                      borderRadius: '12px'
+                    }}>
+                      <Star size={20} color="#34d399" fill="rgba(52, 211, 153, 0.25)" />
+                      <div>
+                        <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#34d399', margin: 0 }}>
+                          Nearby Workers
+                        </h3>
+                        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0 }}>
+                          Within 15 km · No travel charge
+                        </p>
+                      </div>
+                      <span style={{
+                        marginLeft: 'auto',
+                        background: 'rgba(16, 185, 129, 0.15)',
+                        color: '#34d399',
+                        padding: '0.25rem 0.65rem',
+                        borderRadius: '8px',
+                        fontSize: '0.75rem',
+                        fontWeight: 700
+                      }}>
+                        {nearbyServices.length} found
+                      </span>
+                    </div>
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                      gap: '1.5rem'
+                    }} className="stagger">
+                      {nearbyServices.map(service => (
+                        <div key={service._id} className="animate-fadeIn">
+                          <ServiceCard service={service} />
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                  gap: '1.5rem'
-                }} className="stagger">
-                  {otherServices.map(service => (
-                    <div key={service._id} className="animate-fadeIn">
-                      <ServiceCard service={service} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
-            {/* If no location, show all in single grid */}
-            {!userLocation && (
+                {otherServices.length > 0 && (
+                  <div>
+                    {nearbyServices.length > 0 && (
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        marginBottom: '1rem',
+                        padding: '0.6rem 1rem',
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '12px'
+                      }}>
+                        <MapPin size={18} color="var(--text-secondary)" />
+                        <h3 style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-secondary)', margin: 0 }}>
+                          Other Workers
+                        </h3>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                          — farther away, travel charge may apply
+                        </span>
+                      </div>
+                    )}
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                      gap: '1.5rem'
+                    }} className="stagger">
+                      {otherServices.map(service => (
+                        <div key={service._id} className="animate-fadeIn">
+                          <ServiceCard service={service} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
