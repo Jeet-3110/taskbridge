@@ -1,7 +1,0 @@
-PHP >= 8.3
-Composer >= 2.x
-SQLite (default) or MySQL / PostgreSQL
-Node.js >= 18.x (for frontend)
-npm >= 9.x
-Modern Web Browser (Chrome, Firefox, Edge, etc.)
-Git (optional, for version control)
