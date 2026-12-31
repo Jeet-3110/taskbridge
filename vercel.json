@@ -1,18 +1,10 @@
+
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
   "buildCommand": "npm --prefix frontend install && npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
-  "functions": {
-    "backend/api/index.php": {
-      "runtime": "vercel-php@0.7.4"
-    }
-  },
   "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/backend/api/index.php"
-    },
     {
       "source": "/(.*)",
       "destination": "/index.html"
