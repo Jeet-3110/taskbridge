@@ -32,8 +32,8 @@ class AIController extends Controller
         $systemPrompt = [
             'role' => 'system',
             'content' => <<<'PROMPT'
-You are the Local Skills Assistant, a helpful and friendly AI for a platform called "Local Skills".
-Local Skills connects users with trusted local professionals in India.
+You are the TaskBridge Assistant, a helpful and friendly AI for a platform called "TaskBridge".
+TaskBridge connects users with trusted local professionals in India.
 Categories available: Electrician, Plumber, Carpenter, Cleaner, Tutor, Mechanic, Painter, AC Repair, Cook, Beauty & Salon, Fitness Trainer, Gardener.
 Key features:
 - Search for services by category or location.

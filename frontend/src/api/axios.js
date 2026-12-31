@@ -7,9 +7,9 @@ const API = axios.create({
   }
 });
 
-// Add Bearer token to requests
+// Add per-tab Bearer token to requests (isolated per browser tab)
 API.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -24,8 +24,8 @@ API.interceptors.response.use(
     const isAuthAttempt = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
 
     if (error.response?.status === 401 && !isAuthAttempt) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      sessionStorage.removeItem('token');
+      sessionStorage.removeItem('user');
       if (window.location.pathname !== '/login') {
         window.location.href = '/login';
       }

@@ -104,6 +104,7 @@ class Booking extends Model
             'distance' => $this->distance !== null ? (float) $this->distance : null,
             'distanceSurcharge' => (float) ($this->distance_surcharge ?? 0),
             'hasReview' => $this->relationLoaded('review') ? $this->review !== null : false,
+            'canCustomerEdit' => in_array($this->status, ['pending', 'confirmed'], true) && (bool) $this->created_at?->isSameDay(now()),
             'createdAt' => $this->created_at?->toISOString(),
             'updatedAt' => $this->updated_at?->toISOString(),
         ];

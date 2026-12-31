@@ -7,9 +7,17 @@ const AuthContext = createContext();
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('token'));
-  const [loading, setLoading] = useState(() => !!localStorage.getItem('token'));
+  const [user, setUser] = useState(() => {
+    try {
+      const savedToken = sessionStorage.getItem('token');
+      const savedUser = sessionStorage.getItem('user');
+      return savedToken && savedUser ? JSON.parse(savedUser) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [token, setToken] = useState(() => sessionStorage.getItem('token'));
+  const [loading, setLoading] = useState(() => !!sessionStorage.getItem('token') && !sessionStorage.getItem('user'));
   const [userLocation, setUserLocation] = useState(() => {
     const saved = localStorage.getItem('userLocation');
     return saved ? JSON.parse(saved) : null;
@@ -75,6 +83,8 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = useCallback(() => {
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('user');
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setToken(null);
@@ -85,9 +95,12 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await API.get('/auth/me');
       setUser(res.data.user);
+      sessionStorage.setItem('user', JSON.stringify(res.data.user));
     } catch (error) {
       console.error('Auth check failed:', error);
-      logout();
+      if (error.response?.status === 401) {
+        logout();
+      }
     } finally {
       setLoading(false);
     }
@@ -108,8 +121,8 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     const res = await API.post('/auth/login', { email, password });
     const { token: newToken, user: userData } = res.data;
-    localStorage.setItem('token', newToken);
-    localStorage.setItem('user', JSON.stringify(userData));
+    sessionStorage.setItem('token', newToken);
+    sessionStorage.setItem('user', JSON.stringify(userData));
     setToken(newToken);
     setUser(userData);
     return userData;
@@ -118,8 +131,8 @@ export const AuthProvider = ({ children }) => {
   const register = async (data) => {
     const res = await API.post('/auth/register', data);
     const { token: newToken, user: userData } = res.data;
-    localStorage.setItem('token', newToken);
-    localStorage.setItem('user', JSON.stringify(userData));
+    sessionStorage.setItem('token', newToken);
+    sessionStorage.setItem('user', JSON.stringify(userData));
     setToken(newToken);
     setUser(userData);
     return userData;
@@ -127,7 +140,7 @@ export const AuthProvider = ({ children }) => {
 
   const updateUser = (userData) => {
     setUser(userData);
-    localStorage.setItem('user', JSON.stringify(userData));
+    sessionStorage.setItem('user', JSON.stringify(userData));
   };
 
   return (

@@ -17,11 +17,11 @@ class AuthController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string', 'min:6'],
             'role' => ['sometimes', 'in:user,provider'],
-            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30', 'regex:/^\+?(?=(?:\D*\d){7,15}\D*$)[0-9\s().-]+$/'],
             'location' => ['sometimes', 'nullable', 'array'],
             'location.city' => ['sometimes', 'nullable', 'string', 'max:100'],
             'location.state' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'location.pincode' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'location.pincode' => ['sometimes', 'nullable', 'string', 'regex:/^\d{6}$/'],
             'location.lat' => ['sometimes', 'nullable', 'numeric'],
             'location.lng' => ['sometimes', 'nullable', 'numeric'],
             'skills' => ['sometimes', 'nullable', 'array'],
@@ -32,6 +32,8 @@ class AuthController extends Controller
             'email.required' => 'Please include a valid email',
             'email.email' => 'Please include a valid email',
             'password.min' => 'Password must be at least 6 characters',
+            'phone.regex' => 'Phone number must contain 7 to 15 digits (optional leading +, spaces, hyphens, or parentheses).',
+            'location.pincode.regex' => 'Pincode must be a 6-digit number.',
         ]);
 
         $email = strtolower(trim($validated['email']));
@@ -113,16 +115,19 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:50'],
-            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30', 'regex:/^\+?(?=(?:\D*\d){7,15}\D*$)[0-9\s().-]+$/'],
             'location' => ['sometimes', 'nullable', 'array'],
             'location.city' => ['sometimes', 'nullable', 'string', 'max:100'],
             'location.state' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'location.pincode' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'location.pincode' => ['sometimes', 'nullable', 'string', 'regex:/^\d{6}$/'],
             'location.lat' => ['sometimes', 'nullable', 'numeric'],
             'location.lng' => ['sometimes', 'nullable', 'numeric'],
             'skills' => ['sometimes', 'nullable', 'array'],
             'skills.*' => ['string'],
             'bio' => ['sometimes', 'nullable', 'string', 'max:500'],
+        ], [
+            'phone.regex' => 'Phone number must contain 7 to 15 digits (optional leading +, spaces, hyphens, or parentheses).',
+            'location.pincode.regex' => 'Pincode must be a 6-digit number.',
         ]);
 
         $user = $request->user();

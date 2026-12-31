@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { MdHandyman } from 'react-icons/md';
 import { HiHeart } from 'react-icons/hi';
 import { Mail, Phone, MapPin } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 const Footer = () => {
   return (
@@ -21,8 +21,7 @@ const Footer = () => {
           {/* Brand */}
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-              <MdHandyman style={{ fontSize: '1.5rem', color: 'var(--primary-light)' }} />
-              <span className="gradient-text" style={{ fontSize: '1.2rem', fontWeight: 800 }}>LocalSkills</span>
+              <BrandLogo compact />
             </div>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1.7 }}>
               Find local skilled professionals for home and personal services.
@@ -79,8 +78,8 @@ const Footer = () => {
           color: 'var(--text-muted)',
           fontSize: '0.8rem'
         }}>
-          <span>© {new Date().getFullYear()} LocalSkills. Made with</span>
-          <HiHeart style={{ color: '#ef4444', fontSize: '0.9rem' }} />
+          <span>© {new Date().getFullYear()} TaskBridge. Made with</span>
+          <HiHeart style={{ color: 'var(--accent)', fontSize: '0.9rem' }} />
           <span>in India</span>
         </div>
       </div>

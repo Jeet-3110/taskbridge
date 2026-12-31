@@ -1,22 +1,25 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { HiStar, HiLocationMarker, HiClock, HiCash, HiPhone, HiMail, HiArrowLeft } from 'react-icons/hi';
-import { CheckCircle2, MapPin, Car, Star, User, Calendar, Ban } from 'lucide-react';
+import { CheckCircle2, MapPin, Car, Star, User, Calendar, Ban, Navigation } from 'lucide-react';
 import API from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import BookingModal from '../components/BookingModal';
 import StarRating from '../components/StarRating';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { getDirectionsUrl } from '../utils/mapLinks';
 
 const ServiceDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isAuthenticated, user, userLocation } = useAuth();
+  const toast = useToast();
   const [service, setService] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showBooking, setShowBooking] = useState(false);
-  const [bookingSuccess, setBookingSuccess] = useState(false);
+  const [createdBooking, setCreatedBooking] = useState(null);
 
   const fetchService = useCallback(async () => {
     try {
@@ -50,16 +53,18 @@ const ServiceDetail = () => {
     fetchReviews();
   }, [fetchService, fetchReviews]);
 
-  const handleBookingSuccess = () => {
+  const handleBookingSuccess = (booking) => {
     setShowBooking(false);
-    setBookingSuccess(true);
-    setTimeout(() => setBookingSuccess(false), 5000);
+    setCreatedBooking(booking);
+    toast.success('Booking request sent successfully!');
   };
 
   if (loading) return <LoadingSpinner />;
   if (!service) return null;
 
   const provider = service.provider;
+  const directionsUrl = getDirectionsUrl(service.location, userLocation)
+    || getDirectionsUrl(provider?.location, userLocation);
 
   return (
     <div style={{ minHeight: '80vh' }}>
@@ -84,21 +89,47 @@ const ServiceDetail = () => {
           <HiArrowLeft /> Back to Services
         </button>
 
-        {/* Success Alert */}
-        {bookingSuccess && (
-          <div className="animate-slideUp" style={{
-            background: 'rgba(16, 185, 129, 0.1)',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
-            borderRadius: '14px',
-            padding: '1rem 1.25rem',
-            marginBottom: '1.5rem',
-            color: '#34d399',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            fontWeight: 600
-          }}>
-            <CheckCircle2 size={18} /> Booking created successfully! Check your dashboard for status.
+        {/* Booking Request Sent Popup */}
+        {createdBooking && (
+          <div className="request-popup-overlay" onClick={() => setCreatedBooking(null)}>
+            <div className="request-popup-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
+                <CheckCircle2 size={24} color="var(--success)" />
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0 }}>Booking Request Sent!</h2>
+              </div>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+                Your request has been sent to <strong>{service.provider?.name}</strong>.
+              </p>
+              <button
+                type="button"
+                className="request-popup-summary"
+                onClick={() => {
+                  setCreatedBooking(null);
+                  navigate('/dashboard?tab=bookings');
+                }}
+                style={{ width: '100%', textAlign: 'left', cursor: 'pointer', color: 'inherit', fontFamily: 'inherit' }}
+              >
+                <strong>{service.title}</strong>
+                <span>{new Date(createdBooking.date).toLocaleDateString()} · {createdBooking.timeSlot}</span>
+                <span style={{ fontWeight: 800, color: 'var(--accent)' }}>Total: ₹{createdBooking.totalPrice}</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Editable only on the day requested</span>
+              </button>
+              <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end' }}>
+                <button type="button" className="btn-secondary" onClick={() => setCreatedBooking(null)} style={{ padding: '0.55rem 1rem', fontSize: '0.85rem' }}>
+                  Close
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    setCreatedBooking(null);
+                    navigate('/dashboard?tab=bookings');
+                  }}
+                >
+                  View Request on Dashboard
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -166,12 +197,12 @@ const ServiceDetail = () => {
                     alignItems: 'center',
                     gap: '0.3rem',
                     ...(service.distance <= 5
-                      ? { background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.25)', color: '#34d399' }
+                      ? { background: 'rgba(13, 148, 136, 0.1)', border: '1px solid rgba(13, 148, 136, 0.25)', color: 'var(--success)' }
                       : service.distance <= 20
-                        ? { background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', color: '#60a5fa' }
+                        ? { background: 'rgba(13, 148, 136, 0.1)', border: '1px solid rgba(13, 148, 136, 0.25)', color: 'var(--accent)' }
                         : service.distance <= 50
                           ? { background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.25)', color: '#fbbf24' }
-                          : { background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#f87171' }
+                          : { background: 'rgba(13, 148, 136, 0.1)', border: '1px solid rgba(13, 148, 136, 0.25)', color: 'var(--danger)' }
                     )
                   }}>
                     <MapPin size={14} /> {service.distance < 1 ? 'Less than 1' : service.distance} km from you
@@ -319,6 +350,16 @@ const ServiceDetail = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                   <HiPhone /> {provider.phone}
                 </div>
+              )}
+              {directionsUrl && (
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary service-directions-link"
+                >
+                  <Navigation size={16} /> Get directions
+                </a>
               )}
             </div>
 

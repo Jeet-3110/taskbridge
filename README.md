@@ -1,4 +1,4 @@
-# Local Skills on Demand 🛠️
+# TaskBridge 🛠️
 
 A full-stack platform connecting skilled service providers with local customers. Built with a React + Vite frontend and a **Laravel 13 + Sanctum** REST API backend.
 

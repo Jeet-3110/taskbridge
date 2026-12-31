@@ -1,17 +1,22 @@
 import { useState, useEffect, useCallback } from 'react';
-import { HiClipboardCheck, HiCash, HiClock, HiCheckCircle, HiXCircle, HiX, HiStar } from 'react-icons/hi';
+import { useSearchParams } from 'react-router-dom';
+import { HiClipboardCheck, HiCash, HiClock, HiCheckCircle, HiXCircle, HiX, HiStar, HiViewGrid, HiPencil } from 'react-icons/hi';
 import API from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ReviewForm from '../components/ReviewForm';
+import BookingEditModal from '../components/BookingEditModal';
 import LoadingSpinner from '../components/LoadingSpinner';
+import DashboardLayout, { DashboardMetricCard } from '../components/DashboardLayout';
+import { MonthlyTrend, StatusBreakdown } from '../components/DashboardCharts';
+import { formatDashboardCurrency } from '../components/DashboardUtils';
 
 const statusColors = {
   pending: { bg: 'rgba(245, 158, 11, 0.1)', border: 'rgba(245, 158, 11, 0.3)', text: '#fbbf24' },
-  confirmed: { bg: 'rgba(59, 130, 246, 0.1)', border: 'rgba(59, 130, 246, 0.3)', text: '#60a5fa' },
-  in_progress: { bg: 'rgba(139, 92, 246, 0.1)', border: 'rgba(139, 92, 246, 0.3)', text: '#a78bfa' },
-  completed: { bg: 'rgba(16, 185, 129, 0.1)', border: 'rgba(16, 185, 129, 0.3)', text: '#34d399' },
-  cancelled: { bg: 'rgba(239, 68, 68, 0.1)', border: 'rgba(239, 68, 68, 0.3)', text: '#f87171' },
+  confirmed: { bg: 'rgba(37, 99, 235, 0.1)', border: 'rgba(37, 99, 235, 0.3)', text: 'var(--primary-light)' },
+  in_progress: { bg: 'rgba(37, 99, 235, 0.1)', border: 'rgba(37, 99, 235, 0.3)', text: 'var(--primary-light)' },
+  completed: { bg: 'rgba(22, 163, 74, 0.1)', border: 'rgba(22, 163, 74, 0.3)', text: 'var(--success)' },
+  cancelled: { bg: 'rgba(220, 38, 38, 0.1)', border: 'rgba(220, 38, 38, 0.3)', text: 'var(--danger)' },
 };
 
 const paymentMethods = [
@@ -22,19 +27,44 @@ const paymentMethods = [
   { value: 'cash', label: 'Cash on Service' },
 ];
 
+const isBookingEditableToday = (booking) => {
+  if (typeof booking.canCustomerEdit === 'boolean') return booking.canCustomerEdit;
+  if (!['pending', 'confirmed'].includes(booking.status) || !booking.createdAt) return false;
+  const created = new Date(booking.createdAt);
+  const now = new Date();
+  return created.getFullYear() === now.getFullYear()
+    && created.getMonth() === now.getMonth()
+    && created.getDate() === now.getDate();
+};
+
+const dashboardNavigation = [
+  { key: 'overview', label: 'Overview', icon: HiViewGrid },
+  { key: 'bookings', label: 'Bookings', icon: HiClipboardCheck },
+  { key: 'payments', label: 'Payments', icon: HiCash },
+  { key: 'reviews', label: 'Reviews', icon: HiStar },
+];
+
 const UserDashboard = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const toast = useToast();
+  const validTabs = ['overview', 'bookings', 'payments', 'reviews'];
+  const urlTab = searchParams.get('tab');
   const [stats, setStats] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('bookings');
+  const [activeTab, setActiveTabState] = useState(validTabs.includes(urlTab) ? urlTab : 'overview');
+  const setActiveTab = (tab) => {
+    setActiveTabState(tab);
+    setSearchParams(tab === 'overview' ? {} : { tab }, { replace: true });
+  };
   const [reviewingBooking, setReviewingBooking] = useState(null);
   const [payingBooking, setPayingBooking] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('upi');
   const [paying, setPaying] = useState(false);
   const [cancellingBooking, setCancellingBooking] = useState(null);
+  const [editingBooking, setEditingBooking] = useState(null);
 
   const fetchAll = useCallback(async () => {
     try {
@@ -59,6 +89,12 @@ const UserDashboard = () => {
     fetchAll();
   }, [fetchAll]);
 
+  useEffect(() => {
+    const onUpdated = () => fetchAll();
+    window.addEventListener('bookings-updated', onUpdated);
+    return () => window.removeEventListener('bookings-updated', onUpdated);
+  }, [fetchAll]);
+
   const confirmCancel = async () => {
     if (!cancellingBooking) return;
     try {
@@ -69,6 +105,12 @@ const UserDashboard = () => {
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to cancel booking');
     }
+  };
+
+  const handleBookingEditSuccess = () => {
+    setEditingBooking(null);
+    toast.success('Booking updated');
+    fetchAll();
   };
 
   const handlePaySubmit = async (e) => {
@@ -96,75 +138,82 @@ const UserDashboard = () => {
   if (loading) return <LoadingSpinner />;
 
   return (
-    <div className="container" style={{ padding: '2rem 1.5rem', minHeight: '80vh' }}>
-      <div className="animate-fadeIn" style={{ marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.4rem' }}>
-          Welcome, <span className="gradient-text">{user?.name}</span>
-        </h1>
-        <p style={{ color: 'var(--text-muted)' }}>Manage your bookings and payments</p>
-      </div>
-
+    <DashboardLayout
+      activeTab={activeTab}
+      navigation={dashboardNavigation}
+      onTabChange={setActiveTab}
+      subtitle={`Welcome back, ${user?.name || 'there'} · Activity and payments in INR`}
+    >
       {stats && (
-        <div className="stagger" style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '1rem',
-          marginBottom: '2rem'
-        }}>
-          {[
-            { icon: <HiClipboardCheck />, label: 'Total Bookings', value: stats.totalBookings, color: 'var(--primary-light)' },
-            { icon: <HiClock />, label: 'Active', value: stats.activeBookings, color: '#fbbf24' },
-            { icon: <HiCheckCircle />, label: 'Completed', value: stats.completedBookings, color: 'var(--success)' },
-            { icon: <HiCash />, label: 'Total Spent', value: `₹${stats.totalSpent}`, color: 'var(--accent-light)' },
-          ].map((stat, i) => (
-            <div key={i} className="card animate-fadeIn" style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '1.5rem', color: stat.color, marginBottom: '0.5rem', display: 'flex', justifyContent: 'center' }}>{stat.icon}</div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: stat.color }}>{stat.value}</div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 500, marginTop: '0.25rem' }}>{stat.label}</div>
-            </div>
-          ))}
+        <div className="dashboard-metrics-grid">
+          <DashboardMetricCard icon={HiClipboardCheck} label="Total bookings" value={stats.totalBookings} />
+          <DashboardMetricCard icon={HiClock} label="Active bookings" value={stats.activeBookings} />
+          <DashboardMetricCard icon={HiCheckCircle} label="Completed" value={stats.completedBookings} />
+          <DashboardMetricCard icon={HiCash} label="Total spent" value={formatDashboardCurrency(stats.totalSpent)} />
         </div>
       )}
 
-      <div style={{
-        display: 'flex',
-        gap: '0.5rem',
-        marginBottom: '1.5rem',
-        background: 'var(--bg-card)',
-        borderRadius: '12px',
-        padding: '0.3rem',
-        border: '1px solid var(--border-color)',
-        width: 'fit-content'
-      }}>
-        {[
-          { key: 'bookings', label: 'Bookings' },
-          { key: 'payments', label: 'Payments' }
-        ].map(tab => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            style={{
-              padding: '0.6rem 1.25rem',
-              borderRadius: '10px',
-              border: 'none',
-              fontSize: '0.9rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'all 0.2s',
-              fontFamily: 'Inter, sans-serif',
-              ...(activeTab === tab.key
-                ? { background: 'var(--gradient-1)', color: 'white' }
-                : { background: 'transparent', color: 'var(--text-muted)' }
-              )
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {activeTab === 'overview' && (
+        <>
+          <div className="dashboard-overview-grid">
+            <MonthlyTrend
+              title="Booking activity"
+              caption="Bookings over the past six months"
+              records={bookings}
+              getDate={booking => booking.date}
+              getValue={() => 1}
+            />
+            <StatusBreakdown
+              title="Booking status"
+              items={Object.entries(statusColors).map(([status, colors]) => ({
+                label: status.replace('_', ' ').replace(/^\w/, letter => letter.toUpperCase()),
+                value: bookings.filter(booking => booking.status === status).length,
+                color: colors.text,
+              }))}
+            />
+          </div>
+          <section className="dashboard-panel">
+            <div className="dashboard-section-heading">
+              <h2>Your Requests &amp; Bookings</h2>
+              <button type="button" className="dashboard-text-button" onClick={() => setActiveTab('bookings')}>
+                View all
+              </button>
+            </div>
+            {bookings.length === 0 ? (
+              <div className="dashboard-empty">No bookings yet. Browse services to get started.</div>
+            ) : bookings.slice(0, 6).map(booking => {
+              const sc = statusColors[booking.status] || statusColors.pending;
+              return (
+                <button
+                  type="button"
+                  className="dashboard-recent-row"
+                  key={booking._id}
+                  onClick={() => setActiveTab('bookings')}
+                >
+                  <div className="dashboard-recent-main">
+                    <strong>{booking.service?.title || 'Service'}</strong>
+                    <span>
+                      {booking.provider?.name || 'Provider'} · {new Date(booking.date).toLocaleDateString()} · {booking.timeSlot || 'Time not set'}
+                    </span>
+                  </div>
+                  <div className="dashboard-recent-meta">
+                    <span
+                      className="dashboard-status-pill"
+                      style={{ background: sc.bg, borderColor: sc.border, color: sc.text }}
+                    >
+                      {booking.status.replace('_', ' ')}
+                    </span>
+                    <span className="dashboard-recent-value">₹{booking.totalPrice}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </section>
+        </>
+      )}
 
       {activeTab === 'bookings' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="dashboard-tab-content">
           {bookings.length === 0 ? (
             <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
               <p style={{ color: 'var(--text-muted)' }}>No bookings yet. Browse services to get started!</p>
@@ -204,7 +253,22 @@ const UserDashboard = () => {
                     </div>
 
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                      {booking.status === 'pending' && (
+                      {isBookingEditableToday(booking) && (
+                        <button
+                          onClick={() => setEditingBooking(booking)}
+                          className="btn-secondary"
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                          title="Editable only on the day requested"
+                        >
+                          <HiPencil /> Edit
+                        </button>
+                      )}
+                      {['pending', 'confirmed'].includes(booking.status) && !isBookingEditableToday(booking) && (
+                        <span className="badge badge-warning" title="Requests can only be edited on the day they were created">
+                          Edit closed
+                        </span>
+                      )}
+                      {['pending', 'confirmed', 'in_progress'].includes(booking.status) && (
                         <button
                           onClick={() => setCancellingBooking(booking)}
                           className="btn-danger"
@@ -224,11 +288,11 @@ const UserDashboard = () => {
                       )}
                       {booking.status === 'completed' && !booking.hasReview && (
                         <button
-                          onClick={() => setReviewingBooking(reviewingBooking === booking._id ? null : booking._id)}
+                          onClick={() => setReviewingBooking(booking)}
                           className="btn-secondary"
                           style={{ padding: '0.5rem 1rem', fontSize: '0.8rem' }}
                         >
-                          <HiStar /> Review
+                          <HiStar /> Leave Feedback
                         </button>
                       )}
                       {booking.status === 'completed' && booking.hasReview && (
@@ -236,12 +300,6 @@ const UserDashboard = () => {
                       )}
                     </div>
                   </div>
-
-                  {reviewingBooking === booking._id && (
-                    <div style={{ marginTop: '1rem' }}>
-                      <ReviewForm bookingId={booking._id} onSuccess={handleReviewSuccess} />
-                    </div>
-                  )}
                 </div>
               );
             })
@@ -250,7 +308,7 @@ const UserDashboard = () => {
       )}
 
       {activeTab === 'payments' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="dashboard-tab-content">
           {payments.length === 0 ? (
             <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
               <p style={{ color: 'var(--text-muted)' }}>No payments yet</p>
@@ -282,6 +340,77 @@ const UserDashboard = () => {
         </div>
       )}
 
+      {activeTab === 'reviews' && (
+        <div className="dashboard-tab-content">
+          {bookings.filter((b) => b.status === 'completed' && !b.hasReview).length > 0 && (
+            <div className="card">
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.85rem' }}>
+                Share Your Feedback
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {bookings.filter((b) => b.status === 'completed' && !b.hasReview).map((booking) => (
+                  <div key={booking._id} className="dashboard-recent-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                    <div className="dashboard-recent-main">
+                      <strong>{booking.service?.title || 'Service'}</strong>
+                      <span>{booking.provider?.name} · Completed {new Date(booking.date).toLocaleDateString()}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}
+                      onClick={() => setReviewingBooking(booking)}
+                    >
+                      <HiStar /> Leave Feedback
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="card">
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.75rem' }}>
+              Submitted Reviews
+            </h3>
+            {bookings.filter((b) => b.hasReview).length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                You haven't reviewed any completed bookings yet.
+              </p>
+            ) : (
+              bookings.filter((b) => b.hasReview).map((booking) => (
+                <div key={booking._id} className="dashboard-recent-row">
+                  <div className="dashboard-recent-main">
+                    <strong>{booking.service?.title || 'Service'}</strong>
+                    <span>{booking.provider?.name} · {new Date(booking.date).toLocaleDateString()}</span>
+                  </div>
+                  <span className="badge badge-success">Feedback Submitted</span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Feedback / Review Modal */}
+      {reviewingBooking && (
+        <div className="modal-overlay" onClick={() => setReviewingBooking(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <div>
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 700 }}>Leave Feedback</h2>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                  {reviewingBooking.service?.title || 'Service'} · {reviewingBooking.provider?.name}
+                </p>
+              </div>
+              <button type="button" onClick={() => setReviewingBooking(null)} aria-label="Close review modal" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '1.4rem', cursor: 'pointer' }}>
+                <HiX />
+              </button>
+            </div>
+            <ReviewForm bookingId={reviewingBooking._id} onSuccess={handleReviewSuccess} />
+          </div>
+        </div>
+      )}
+
       {/* Payment Modal */}
       {payingBooking && (
         <div className="modal-overlay" onClick={() => setPayingBooking(null)}>
@@ -303,7 +432,7 @@ const UserDashboard = () => {
                 <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '0.4rem' }}>
                   Payment Method
                 </label>
-                <select className="input-field" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+                <select className="input-field" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} required>
                   {paymentMethods.map(m => (
                     <option key={m.value} value={m.value}>{m.label}</option>
                   ))}
@@ -336,7 +465,15 @@ const UserDashboard = () => {
           </div>
         </div>
       )}
-    </div>
+
+      {editingBooking && (
+        <BookingEditModal
+          booking={editingBooking}
+          onClose={() => setEditingBooking(null)}
+          onSuccess={handleBookingEditSuccess}
+        />
+      )}
+    </DashboardLayout>
   );
 };
 

@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "LocalSkills — Find Trusted Local Professionals",
-  "short_name": "LocalSkills",
+  "name": "TaskBridge — Find Trusted Local Professionals",
+  "short_name": "TaskBridge",
   "description": "Find and book trusted local service professionals.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0c120f",
-  "theme_color": "#0c120f",
+  "background_color": "#12304A",
+  "theme_color": "#12304A",
   "icons": [
     {
       "src": "/app-icon-192.png",

@@ -1,30 +1,91 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { HiUser, HiPhone, HiLocationMarker, HiSave } from 'react-icons/hi';
 import API from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import {
+  isValidOptionalPhone,
+  isValidOptionalPincode,
+  sanitizePhoneInput,
+  sanitizeIntegerInput,
+  PHONE_ERROR_MESSAGE,
+  PINCODE_ERROR_MESSAGE,
+} from '../utils/fieldValidation';
+
+const toFormState = (user) => ({
+  name: user?.name || '',
+  phone: user?.phone || '',
+  city: user?.location?.city || '',
+  state: user?.location?.state || '',
+  pincode: user?.location?.pincode || '',
+  skills: Array.isArray(user?.skills) ? user.skills.join(', ') : '',
+  bio: user?.bio || '',
+});
 
 const Profile = () => {
   const { user, updateUser } = useAuth();
   const toast = useToast();
 
-  const [formData, setFormData] = useState({
-    name: user?.name || '',
-    phone: user?.phone || '',
-    city: user?.location?.city || '',
-    state: user?.location?.state || '',
-    pincode: user?.location?.pincode || '',
-    skills: Array.isArray(user?.skills) ? user.skills.join(', ') : '',
-    bio: user?.bio || '',
-  });
+  const [formData, setFormData] = useState(() => toFormState(user));
   const [saving, setSaving] = useState(false);
+  const [phoneError, setPhoneError] = useState('');
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const [pincodeError, setPincodeError] = useState('');
+  const [pincodeTouched, setPincodeTouched] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setFormData(toFormState(user));
+    }
+  }, [user]);
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
+  const handlePhoneChange = (e) => {
+    const phone = sanitizePhoneInput(e.target.value);
+    setFormData((prev) => ({ ...prev, phone }));
+    if (phoneTouched) {
+      setPhoneError(isValidOptionalPhone(phone) ? '' : PHONE_ERROR_MESSAGE);
+    }
+  };
+
+  const handlePhoneBlur = () => {
+    setPhoneTouched(true);
+    setPhoneError(isValidOptionalPhone(formData.phone) ? '' : PHONE_ERROR_MESSAGE);
+  };
+
+  const handlePincodeChange = (e) => {
+    const pincode = sanitizeIntegerInput(e.target.value, 6);
+    setFormData((prev) => ({ ...prev, pincode }));
+    if (pincodeTouched) {
+      setPincodeError(isValidOptionalPincode(pincode) ? '' : PINCODE_ERROR_MESSAGE);
+    }
+  };
+
+  const handlePincodeBlur = () => {
+    setPincodeTouched(true);
+    setPincodeError(isValidOptionalPincode(formData.pincode) ? '' : PINCODE_ERROR_MESSAGE);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.name.trim()) {
+      toast.error('Name is required.');
+      return;
+    }
+    if (!isValidOptionalPhone(formData.phone)) {
+      setPhoneTouched(true);
+      setPhoneError(PHONE_ERROR_MESSAGE);
+      return;
+    }
+    if (!isValidOptionalPincode(formData.pincode)) {
+      setPincodeTouched(true);
+      setPincodeError(PINCODE_ERROR_MESSAGE);
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
@@ -97,13 +158,31 @@ const Profile = () => {
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <HiUser /> Full Name
               </label>
-              <input type="text" name="name" className="input-field" value={formData.name} onChange={handleChange} required maxLength={50} />
+              <input type="text" name="name" className="input-field" value={formData.name} onChange={handleChange} required maxLength={50} autoComplete="name" />
             </div>
             <div>
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <HiPhone /> Phone
               </label>
-              <input type="tel" name="phone" className="input-field" placeholder="+91 98765 43210" value={formData.phone} onChange={handleChange} />
+              <input
+                type="tel"
+                name="phone"
+                className="input-field"
+                placeholder="+91 98765 43210"
+                value={formData.phone}
+                onChange={handlePhoneChange}
+                onBlur={handlePhoneBlur}
+                maxLength={30}
+                pattern="\+?[0-9][0-9().\s-]*"
+                inputMode="tel"
+                autoComplete="tel"
+                style={phoneError ? { borderColor: 'var(--danger)' } : undefined}
+                aria-invalid={Boolean(phoneError)}
+                aria-describedby="profile-phone-error"
+              />
+              <small id="profile-phone-error" role={phoneError ? 'alert' : undefined} style={{ display: 'block', marginTop: '0.3rem', color: phoneError ? 'var(--danger)' : 'var(--text-muted)', fontSize: '0.75rem' }}>
+                {phoneError || 'Optional. Digits only (7–15 digits); leading +, spaces, hyphens, or parentheses allowed.'}
+              </small>
             </div>
           </div>
 
@@ -112,13 +191,13 @@ const Profile = () => {
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <HiLocationMarker /> City
               </label>
-              <input type="text" name="city" className="input-field" placeholder="Mumbai" value={formData.city} onChange={handleChange} />
+              <input type="text" name="city" className="input-field" placeholder="Mumbai" value={formData.city} onChange={handleChange} maxLength={100} autoComplete="address-level2" />
             </div>
             <div>
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.35rem', display: 'block' }}>
                 State
               </label>
-              <input type="text" name="state" className="input-field" placeholder="Maharashtra" value={formData.state} onChange={handleChange} />
+              <input type="text" name="state" className="input-field" placeholder="Maharashtra" value={formData.state} onChange={handleChange} maxLength={100} autoComplete="address-level1" />
             </div>
           </div>
 
@@ -126,7 +205,25 @@ const Profile = () => {
             <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.35rem', display: 'block' }}>
               Pincode
             </label>
-            <input type="text" name="pincode" className="input-field" placeholder="400001" value={formData.pincode} onChange={handleChange} />
+            <input
+              type="text"
+              name="pincode"
+              className="input-field"
+              placeholder="400001"
+              value={formData.pincode}
+              onChange={handlePincodeChange}
+              onBlur={handlePincodeBlur}
+              maxLength={6}
+              inputMode="numeric"
+              pattern="[0-9]{6}"
+              autoComplete="postal-code"
+              style={pincodeError ? { borderColor: 'var(--danger)' } : undefined}
+              aria-invalid={Boolean(pincodeError)}
+              aria-describedby="profile-pincode-error"
+            />
+            <small id="profile-pincode-error" role={pincodeError ? 'alert' : undefined} style={{ display: 'block', marginTop: '0.3rem', color: pincodeError ? 'var(--danger)' : 'var(--text-muted)', fontSize: '0.75rem' }}>
+              {pincodeError || 'Optional. 6-digit numeric pincode.'}
+            </small>
           </div>
 
           {user?.role === 'provider' && (
@@ -135,7 +232,7 @@ const Profile = () => {
                 <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.35rem', display: 'block' }}>
                   Skills (comma separated)
                 </label>
-                <input type="text" name="skills" className="input-field" placeholder="e.g. Wiring, Fan Installation, MCB Repair" value={formData.skills} onChange={handleChange} />
+                <input type="text" name="skills" className="input-field" placeholder="e.g. Wiring, Fan Installation, MCB Repair" value={formData.skills} onChange={handleChange} maxLength={500} />
               </div>
               <div>
                 <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.35rem', display: 'block' }}>

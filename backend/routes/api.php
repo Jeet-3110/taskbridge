@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 // Health check
 Route::get('/health', fn () => response()->json([
     'status' => 'OK',
-    'message' => 'Local Skills API is running',
+    'message' => 'TaskBridge API is running',
 ]));
 
 // Auth routes
@@ -47,6 +47,7 @@ Route::prefix('bookings')->middleware('auth:sanctum')->group(function () {
     Route::post('/', [BookingController::class, 'store']);
     Route::get('/my-bookings', [BookingController::class, 'myBookings']);
     Route::get('/provider-bookings', [BookingController::class, 'providerBookings']);
+    Route::put('/{id}', [BookingController::class, 'updateDetails']);
     Route::get('/{id}', [BookingController::class, 'show']);
     Route::put('/{id}/status', [BookingController::class, 'updateStatus']);
 });
@@ -79,5 +80,5 @@ Route::prefix('dashboard')->group(function () {
 // AI Assistant routes
 Route::prefix('ai')->group(function () {
     Route::post('/chat', [AIController::class, 'chat'])
-        ->middleware(['auth:sanctum', 'throttle:20,1']);
+        ->middleware(['auth:sanctum', 'throttle:20,1']); 
 });

@@ -1,14 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { HiArrowLeft, HiLocationMarker, HiPhone, HiStar } from 'react-icons/hi';
+import { Navigation } from 'lucide-react';
 import API from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 import ServiceCard from '../components/ServiceCard';
 import StarRating from '../components/StarRating';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { getDirectionsUrl } from '../utils/mapLinks';
 
 const ProviderProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { userLocation } = useAuth();
   const [provider, setProvider] = useState(null);
   const [services, setServices] = useState([]);
   const [reviews, setReviews] = useState([]);
@@ -49,6 +53,8 @@ const ProviderProfile = () => {
       </div>
     );
   }
+
+  const directionsUrl = getDirectionsUrl(provider?.location, userLocation);
 
   return (
     <div className="container" style={{ padding: '2rem 1.5rem', minHeight: '80vh' }}>
@@ -103,6 +109,16 @@ const ProviderProfile = () => {
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                   <HiPhone /> {provider.phone}
                 </span>
+              )}
+              {directionsUrl && (
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary service-directions-link"
+                >
+                  <Navigation size={15} /> Get directions
+                </a>
               )}
             </div>
           </div>

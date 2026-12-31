@@ -103,7 +103,7 @@ function startBackend() {
     { cwd: backendPath(), windowsHide: true, stdio: 'ignore' }
   );
   backendProcess.on('error', (error) => {
-    dialog.showErrorBox('Local Skills - Backend Error', error.message);
+    dialog.showErrorBox('TaskBridge - Backend Error', error.message);
   });
 }
 
@@ -117,7 +117,7 @@ async function createWindow() {
     height: 800,
     minWidth: 900,
     minHeight: 650,
-    title: 'Local Skills',
+    title: 'TaskBridge',
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false
@@ -127,7 +127,7 @@ async function createWindow() {
 }
 
 app.whenReady().then(createWindow).catch((error) => {
-  dialog.showErrorBox('Local Skills - Startup Error', error.message);
+  dialog.showErrorBox('TaskBridge - Startup Error', error.message);
   app.quit();
 });
 

@@ -50,12 +50,12 @@ const ReviewForm = ({ bookingId, onSuccess }) => {
 
       {error && (
         <div style={{
-          background: 'rgba(239, 68, 68, 0.1)',
-          border: '1px solid rgba(239, 68, 68, 0.3)',
+          background: 'rgba(220, 38, 38, 0.08)',
+          border: '1px solid rgba(220, 38, 38, 0.24)',
           borderRadius: '8px',
           padding: '0.6rem',
           marginBottom: '1rem',
-          color: '#f87171',
+          color: 'var(--danger)',
           fontSize: '0.8rem'
         }}>
           {error}
@@ -63,10 +63,17 @@ const ReviewForm = ({ bookingId, onSuccess }) => {
       )}
 
       {/* Star Selection */}
-      <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '1rem', cursor: 'pointer' }}>
+      <div role="group" aria-label="Required rating from 1 to 5" aria-required="true" style={{ display: 'flex', gap: '0.25rem', marginBottom: '1rem' }}>
         {[1, 2, 3, 4, 5].map((star) => (
-          <HiStar
+          <button
             key={star}
+            type="button"
+            aria-label={`${star} star${star === 1 ? '' : 's'}`}
+            aria-pressed={rating === star}
+            onClick={() => setRating(star)}
+            style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', lineHeight: 1 }}
+          >
+            <HiStar
             style={{
               fontSize: '2rem',
               color: star <= (hoverRating || rating) ? '#fbbf24' : '#374151',
@@ -75,8 +82,8 @@ const ReviewForm = ({ bookingId, onSuccess }) => {
             }}
             onMouseEnter={() => setHoverRating(star)}
             onMouseLeave={() => setHoverRating(0)}
-            onClick={() => setRating(star)}
           />
+          </button>
         ))}
         {rating > 0 && (
           <span style={{ marginLeft: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', alignSelf: 'center' }}>
@@ -92,6 +99,8 @@ const ReviewForm = ({ bookingId, onSuccess }) => {
         placeholder="Write your review..."
         value={comment}
         onChange={(e) => setComment(e.target.value)}
+        required
+        maxLength={500}
         style={{ resize: 'vertical', marginBottom: '1rem' }}
       />
 

@@ -317,6 +317,51 @@ class DatabaseSeeder extends Seeder
                 'bio' => 'Master carpenter based in Ahmedabad. 18 years experience in custom furniture, modular kitchens, and wardrobes. Using teak, sheesham, and premium plywood. Free home visit and 3D design. Serving all Ahmedabad areas.',
                 'avg_rating' => 4.6, 'total_reviews' => 32,
             ],
+            [
+                'name' => 'Ankit Parmar',
+                'email' => 'ankit.parmar@demo.test',
+                'phone' => '+91 99900 00026',
+                'city' => 'Ahmedabad', 'state' => 'Gujarat', 'pincode' => '380016',
+                'skills' => ['Fan Installation', 'LED Lighting', 'Wiring'],
+                'bio' => 'Ahmedabad electrician focused on ceiling fan, decorative light, and LED panel installation. Includes safe wiring checks and removal of old fixtures.',
+                'avg_rating' => 4.7, 'total_reviews' => 15,
+            ],
+            [
+                'name' => 'Kunal Desai',
+                'email' => 'kunal.desai@demo.test',
+                'phone' => '+91 99900 00027',
+                'city' => 'Ahmedabad', 'state' => 'Gujarat', 'pincode' => '380010',
+                'skills' => ['RO Installation', 'Water Purifier Service', 'Filter Replacement'],
+                'bio' => 'Ahmedabad water purifier technician offering RO and UV installation, filter replacement, membrane cleaning, and maintenance.',
+                'avg_rating' => 4.4, 'total_reviews' => 12,
+            ],
+            [
+                'name' => 'Ravi Trivedi',
+                'email' => 'ravi.trivedi@demo.test',
+                'phone' => '+91 99900 00028',
+                'city' => 'Ahmedabad', 'state' => 'Gujarat', 'pincode' => '380008',
+                'skills' => ['Gujarati Cooking', 'Party Catering', 'Jain Food'],
+                'bio' => 'Ahmedabad home cook specializing in Gujarati and Jain meals, event catering, and traditional thali service.',
+                'avg_rating' => 4.8, 'total_reviews' => 20,
+            ],
+            [
+                'name' => 'Vishal Prajapati',
+                'email' => 'vishal.prajapati@demo.test',
+                'phone' => '+91 99900 00029',
+                'city' => 'Ahmedabad', 'state' => 'Gujarat', 'pincode' => '380014',
+                'skills' => ['Wardrobe', 'Storage Solutions', 'Furniture Making'],
+                'bio' => 'Ahmedabad carpenter creating custom wardrobes, sliding storage, and fitted furniture with practical space-saving layouts.',
+                'avg_rating' => 4.5, 'total_reviews' => 11,
+            ],
+            [
+                'name' => 'Pooja Shah',
+                'email' => 'pooja.shah@demo.test',
+                'phone' => '+91 99900 00030',
+                'city' => 'Ahmedabad', 'state' => 'Gujarat', 'pincode' => '380012',
+                'skills' => ['Sofa Cleaning', 'Carpet Cleaning', 'Mattress Sanitization'],
+                'bio' => 'Ahmedabad cleaning specialist for sofa shampooing, carpet deep cleaning, and mattress sanitization.',
+                'avg_rating' => 4.6, 'total_reviews' => 14,
+            ],
         ];
 
         $providers = [];
@@ -422,19 +467,19 @@ class DatabaseSeeder extends Seeder
 
             // GUJARAT / AHMEDABAD SERVICES
             [21, 'Home Electrical Wiring & Repair — Ahmedabad', 'Complete home wiring for 1BHK to 4BHK. MCB panel setup, concealed wiring, fan points, light points, AC points. Using Havells/Polycab wires. Serving Satellite, Vastrapur, Prahladnagar, Bopal, SG Highway. 1-year warranty.', 'Electrician', 600, 'per_visit', 'Ahmedabad', 'Gujarat', 4.6, 22, ['wiring', 'electrical', 'ahmedabad']],
-            [21, 'Fan & LED Light Installation — Gujarat', 'Ceiling fan, exhaust fan, decorative fan, and LED panel light installation. Brands: Crompton, Havells, Orient, Atomberg, Philips. Old fan removal and wiring upgrade included. Same-day service in Ahmedabad.', 'Electrician', 200, 'per_visit', 'Ahmedabad', 'Gujarat', 4.7, 15, ['fan', 'led', 'light']],
+            [26, 'Fan & LED Light Installation — Gujarat', 'Ceiling fan, exhaust fan, decorative fan, and LED panel light installation. Brands: Crompton, Havells, Orient, Atomberg, Philips. Old fan removal and wiring upgrade included. Same-day service in Ahmedabad.', 'Electrician', 200, 'per_visit', 'Ahmedabad', 'Gujarat', 4.7, 15, ['fan', 'led', 'light']],
 
             [22, 'Bathroom Plumbing & Leak Repair — Ahmedabad', 'Expert bathroom plumbing — tap/faucet installation, shower fitting, geyser connection, commode repair, basin plumbing. Cera, Jaquar, Hindware fittings. Emergency water leak repair. Serving all Ahmedabad areas.', 'Plumber', 300, 'per_visit', 'Ahmedabad', 'Gujarat', 4.5, 18, ['plumbing', 'bathroom', 'ahmedabad']],
-            [22, 'RO Water Purifier Installation & Service', 'RO/UV/UF water purifier installation, filter replacement, membrane cleaning, and AMC. Kent, Aquaguard, Livpure, Pureit. Free water TDS testing. Annual maintenance packages from ₹1,500.', 'Plumber', 350, 'per_visit', 'Ahmedabad', 'Gujarat', 4.4, 12, ['ro', 'water purifier', 'filter']],
+            [27, 'RO Water Purifier Installation & Service', 'RO/UV/UF water purifier installation, filter replacement, membrane cleaning, and AMC. Kent, Aquaguard, Livpure, Pureit. Free water TDS testing. Annual maintenance packages from ₹1,500.', 'Plumber', 350, 'per_visit', 'Ahmedabad', 'Gujarat', 4.4, 12, ['ro', 'water purifier', 'filter']],
 
             [23, 'Full Home Deep Cleaning — Ahmedabad', 'Complete home deep cleaning — living room, bedrooms, kitchen, bathrooms, balcony. Includes floor scrubbing, wall cleaning, fan/AC cleaning, window cleaning, and sanitization. Eco-friendly products. 2BHK/3BHK packages available.', 'Cleaner', 1200, 'per_job', 'Ahmedabad', 'Gujarat', 4.7, 25, ['deep cleaning', 'home', 'ahmedabad']],
-            [23, 'Sofa, Carpet & Mattress Cleaning', 'Professional sofa shampooing, carpet deep cleaning, and mattress sanitization. Removes stains, dust mites, allergens, and pet hair. Dry cleaning for delicate fabrics. Same-day service. Serving entire Ahmedabad city.', 'Cleaner', 800, 'per_job', 'Ahmedabad', 'Gujarat', 4.6, 14, ['sofa cleaning', 'carpet', 'mattress']],
+            [30, 'Sofa, Carpet & Mattress Cleaning', 'Professional sofa shampooing, carpet deep cleaning, and mattress sanitization. Removes stains, dust mites, allergens, and pet hair. Dry cleaning for delicate fabrics. Same-day service. Serving entire Ahmedabad city.', 'Cleaner', 800, 'per_job', 'Ahmedabad', 'Gujarat', 4.6, 14, ['sofa cleaning', 'carpet', 'mattress']],
 
             [24, 'Daily Gujarati Thali — Home Cook', 'Authentic Gujarati home cooking — dal, kadhi, sabzi, roti, rice, papad, pickle, sweet. Pure vegetarian. Jain food available (no onion/garlic). Monthly tiffin service for families and offices. Also serves Rajasthani thali.', 'Cook', 3500, 'per_job', 'Ahmedabad', 'Gujarat', 4.9, 35, ['gujarati', 'thali', 'home cook', 'jain']],
-            [24, 'Party Catering — Gujarati & Jain Food', 'Catering for house parties, birthdays, poojas, and weddings (20-50 guests package). Pure veg Gujarati and Jain menu. Famous for undhiyu, dal dhokli, fafda-jalebi, handvo, and live chaat counter. Crockery and serving included.', 'Cook', 4000, 'per_job', 'Ahmedabad', 'Gujarat', 4.8, 20, ['catering', 'party', 'gujarati']],
+            [28, 'Party Catering — Gujarati & Jain Food', 'Catering for house parties, birthdays, poojas, and weddings (20-50 guests package). Pure veg Gujarati and Jain menu. Famous for undhiyu, dal dhokli, fafda-jalebi, handvo, and live chaat counter. Crockery and serving included.', 'Cook', 4000, 'per_job', 'Ahmedabad', 'Gujarat', 4.8, 20, ['catering', 'party', 'gujarati']],
 
             [25, 'Custom Furniture & Modular Kitchen — Ahmedabad', 'Custom-made furniture — beds, dining tables, TV units, study tables, and modular kitchens. Teak, sheesham, and premium plywood. Soft-close fittings (Hettich/Hafele). 3D design visualization. Free home visit. 10-year warranty on structure.', 'Carpenter', 450, 'per_hour', 'Ahmedabad', 'Gujarat', 4.6, 19, ['furniture', 'modular kitchen', 'ahmedabad']],
-            [25, 'Wardrobe & Wooden Almirah — Gujarat', 'Custom sliding and hinged wardrobes, wooden almirahs, shoe racks, and loft storage. Laminate, veneer, or lacquer finish. Internal organizers, LED strips, and mirror. Premium quality at affordable prices. All Ahmedabad areas served.', 'Carpenter', 350, 'per_hour', 'Ahmedabad', 'Gujarat', 4.5, 11, ['wardrobe', 'almirah', 'storage']],
+            [29, 'Wardrobe & Wooden Almirah — Gujarat', 'Custom sliding and hinged wardrobes, wooden almirahs, shoe racks, and loft storage. Laminate, veneer, or lacquer finish. Internal organizers, LED strips, and mirror. Premium quality at affordable prices. All Ahmedabad areas served.', 'Carpenter', 350, 'per_hour', 'Ahmedabad', 'Gujarat', 4.5, 11, ['wardrobe', 'almirah', 'storage']],
         ];
 
         $services = [];

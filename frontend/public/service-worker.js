@@ -1,4 +1,4 @@
-const CACHE_NAME = 'localskills-shell-v1';
+const CACHE_NAME = 'taskbridge-shell-v4';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/app-icon.svg', '/app-icon-192.png', '/app-icon-512.png'];
 
 self.addEventListener('install', (event) => {

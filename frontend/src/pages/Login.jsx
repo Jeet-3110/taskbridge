@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { HiMail, HiLockClosed, HiArrowRight, HiEye, HiEyeOff } from 'react-icons/hi';
-import { MdHandyman } from 'react-icons/md';
+import BrandLogo from '../components/BrandLogo';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -54,7 +54,7 @@ const Login = () => {
         width: '400px',
         height: '400px',
         borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(22, 163, 74, 0.15) 0%, transparent 70%)',
+        background: 'radial-gradient(circle, rgba(18, 48, 74, 0.18) 0%, transparent 70%)',
         top: '10%',
         left: '30%',
         pointerEvents: 'none'
@@ -68,18 +68,8 @@ const Login = () => {
         position: 'relative'
       }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div style={{
-            width: '60px',
-            height: '60px',
-            borderRadius: '18px',
-            background: 'var(--gradient-1)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 1rem',
-            boxShadow: '0 4px 20px rgba(22, 163, 74, 0.35)'
-          }}>
-            <MdHandyman style={{ fontSize: '1.8rem', color: 'white' }} />
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
+            <BrandLogo compact />
           </div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.4rem' }}>Welcome Back</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Sign in to your account</p>
@@ -87,12 +77,12 @@ const Login = () => {
 
         {error && (
           <div style={{
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
+            background: 'rgba(220, 38, 38, 0.08)',
+            border: '1px solid rgba(220, 38, 38, 0.24)',
             borderRadius: '12px',
             padding: '0.75rem',
             marginBottom: '1.25rem',
-            color: '#f87171',
+            color: 'var(--danger)',
             fontSize: '0.85rem',
             textAlign: 'center'
           }}>
@@ -112,6 +102,8 @@ const Login = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              maxLength={254}
+              autoComplete="email"
             />
           </div>
 
@@ -128,6 +120,8 @@ const Login = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 style={{ paddingRight: '2.75rem' }}
                 required
+                minLength={6}
+                autoComplete="current-password"
               />
               <button
                 type="button"

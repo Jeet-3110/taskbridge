@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { HiX, HiCalendar, HiClock, HiCash, HiLocationMarker } from 'react-icons/hi';
 import { Calendar, FileText, CheckCircle2, MapPin, Car } from 'lucide-react';
 import API from '../api/axios';
@@ -12,7 +12,17 @@ const timeSlots = [
   '06:00 PM - 08:00 PM'
 ];
 
+const getTomorrowLocal = () => {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const year = tomorrow.getFullYear();
+  const month = String(tomorrow.getMonth() + 1).padStart(2, '0');
+  const day = String(tomorrow.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
+  const dateInputRef = useRef(null);
   const [date, setDate] = useState('');
   const [timeSlot, setTimeSlot] = useState('');
   const [notes, setNotes] = useState('');
@@ -57,10 +67,18 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
     }
   };
 
-  // Get tomorrow's date as minimum
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const minDate = tomorrow.toISOString().split('T')[0];
+  const minDate = getTomorrowLocal();
+
+  const openDatePicker = () => {
+    const input = dateInputRef.current;
+    if (!input) return;
+    input.focus();
+    try {
+      input.showPicker?.();
+    } catch {
+      // Fallback: focus already lets the browser open the picker
+    }
+  };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -106,12 +124,12 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
 
         {error && (
           <div style={{
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
+            background: 'rgba(220, 38, 38, 0.08)',
+            border: '1px solid rgba(220, 38, 38, 0.24)',
             borderRadius: '10px',
             padding: '0.75rem',
             marginBottom: '1rem',
-            color: '#f87171',
+            color: 'var(--danger)',
             fontSize: '0.85rem'
           }}>
             {error}
@@ -124,14 +142,26 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
             <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
               <HiCalendar /> Date
             </label>
-            <input
-              type="date"
-              className="input-field"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              min={minDate}
-              required
-            />
+            <div className="date-picker-wrapper">
+              <input
+                ref={dateInputRef}
+                type="date"
+                className="input-field"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                onClick={openDatePicker}
+                min={minDate}
+                required
+              />
+              <button
+                type="button"
+                className="date-picker-trigger"
+                onClick={openDatePicker}
+                aria-label="Open calendar"
+              >
+                <Calendar size={17} />
+              </button>
+            </div>
           </div>
 
           {/* Time Slot */}
@@ -163,9 +193,9 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
                   type="button"
                   onClick={() => setAddress(userLocation.fullAddress)}
                   style={{
-                    background: 'rgba(16, 185, 129, 0.1)',
-                    border: '1px solid rgba(16, 185, 129, 0.25)',
-                    color: '#34d399',
+                    background: 'rgba(13, 148, 136, 0.1)',
+                    border: '1px solid rgba(13, 148, 136, 0.25)',
+                    color: 'var(--accent-light)',
                     borderRadius: '8px',
                     padding: '0.2rem 0.6rem',
                     fontSize: '0.72rem',
@@ -187,9 +217,10 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
               placeholder="Enter your address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
+              maxLength={500}
             />
             {address && userLocation?.fullAddress === address && (
-              <div style={{ fontSize: '0.7rem', color: '#34d399', marginTop: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+              <div style={{ fontSize: '0.7rem', color: 'var(--success)', marginTop: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                 <CheckCircle2 size={13} /> Auto-filled from your GPS location
               </div>
             )}
@@ -206,6 +237,7 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
               placeholder="Any special instructions..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
+              maxLength={500}
               style={{ resize: 'vertical' }}
             />
           </div>
@@ -260,7 +292,7 @@ const BookingModal = ({ service, userLocation, onClose, onSuccess }) => {
               gap: '0.4rem',
               ...(surcharge > 0
                 ? { background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.2)', color: '#fbbf24' }
-                : { background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)', color: '#34d399' }
+                : { background: 'rgba(13, 148, 136, 0.08)', border: '1px solid rgba(13, 148, 136, 0.2)', color: 'var(--accent-light)' }
               )
             }}>
               <MapPin size={14} style={{ flexShrink: 0 }} /> Provider is {service.distance < 1 ? 'less than 1' : service.distance} km from your location

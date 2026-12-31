@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { HiMenu, HiX, HiUser, HiLogout, HiViewGrid, HiSearch, HiSun, HiMoon, HiDownload } from 'react-icons/hi';
-import { MdHandyman } from 'react-icons/md';
 import { useTheme } from '../context/ThemeContext';
+import BrandLogo from './BrandLogo';
 
 const Navbar = () => {
   const { user, isAuthenticated, logout } = useAuth();
@@ -70,61 +70,54 @@ const Navbar = () => {
     setMenuOpen(false);
   };
 
+  const handleAboutClick = () => {
+    setMenuOpen(false);
+    window.setTimeout(() => {
+      document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+    }, 0);
+  };
+
   return (
-    <nav className="glass-strong" style={{
+    <nav className="site-navbar glass-strong" style={{
       position: 'sticky',
       top: 0,
       zIndex: 100,
       padding: '0.75rem 0',
       borderBottom: '1px solid var(--glass-border)'
     }}>
-      <div className="container" style={{
+      <div className="container navbar-content" style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between'
       }}>
         {/* Logo */}
-        <Link to="/" style={{
+        <Link to="/" className="navbar-brand" style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '0.5rem',
           textDecoration: 'none',
-          fontSize: '1.35rem',
-          fontWeight: 800
         }}>
-          <MdHandyman style={{ fontSize: '1.8rem', color: 'var(--primary-light)' }} />
-          <span className="gradient-text">LocalSkills</span>
+          <BrandLogo />
         </Link>
 
         {/* Desktop Links */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '1.5rem'
+          gap: '0.75rem'
         }} className="desktop-nav">
-          {installButton()}
-
-          <Link to="/services" style={{
-            color: 'var(--text-secondary)',
-            textDecoration: 'none',
-            fontWeight: 500,
-            fontSize: '0.95rem',
-            transition: 'color 0.2s',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem'
-          }}
-          onMouseEnter={e => e.target.style.color = 'var(--text-primary)'}
-          onMouseLeave={e => e.target.style.color = 'var(--text-secondary)'}
-          >
+          <NavLink to="/" end className={({ isActive }) => `site-nav-link${isActive ? ' is-active' : ''}`}>Home</NavLink>
+          <NavLink to="/services" className={({ isActive }) => `site-nav-link${isActive ? ' is-active' : ''}`}>
             <HiSearch style={{ fontSize: '1.1rem' }} />
             Find Services
-          </Link>
+          </NavLink>
+          <NavLink to="/register?role=provider" className={({ isActive }) => `site-nav-link${isActive ? ' is-active' : ''}`}>Become a Provider</NavLink>
+          <Link to="/#about" onClick={handleAboutClick} className="site-nav-link">About Us</Link>
+          {installButton()}
 
           <button
             onClick={toggleTheme}
             style={{
-              background: 'rgba(22, 163, 74, 0.1)',
+              background: 'rgba(13, 148, 136, 0.08)',
               border: '1px solid var(--border-color)',
               color: 'var(--text-primary)',
               width: '38px',
@@ -139,7 +132,7 @@ const Navbar = () => {
             }}
             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
           >
-            {theme === 'dark' ? <HiSun style={{ color: '#fbbf24' }} /> : <HiMoon style={{ color: '#15803d' }} />}
+            {theme === 'dark' ? <HiSun style={{ color: '#fbbf24' }} /> : <HiMoon style={{ color: 'var(--primary-dark)' }} />}
           </button>
 
           {isAuthenticated ? (
@@ -168,20 +161,23 @@ const Navbar = () => {
               }}>
                 <Link
                   to="/profile"
+                  className="navbar-profile-link"
                   title="Edit profile"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.5rem',
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
                     padding: '0.4rem 0.8rem',
                     borderRadius: '10px',
-                    background: 'rgba(22, 163, 74, 0.1)',
+                    background: 'rgba(13, 148, 136, 0.08)',
                     border: '1px solid var(--border-color)',
                     textDecoration: 'none'
                   }}
                 >
                   <HiUser style={{ color: 'var(--primary-light)' }} />
-                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                     {user?.name}
                   </span>
                   <span className="badge badge-primary" style={{ fontSize: '0.65rem', padding: '0.15rem 0.5rem' }}>
@@ -196,9 +192,9 @@ const Navbar = () => {
                     gap: '0.3rem',
                     padding: '0.5rem 1rem',
                     borderRadius: '10px',
-                    background: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.2)',
-                    color: '#f87171',
+                    background: 'rgba(220, 38, 38, 0.08)',
+                    border: '1px solid rgba(220, 38, 38, 0.2)',
+                    color: 'var(--danger)',
                     fontSize: '0.85rem',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -248,12 +244,15 @@ const Navbar = () => {
           borderTop: '1px solid var(--border-color)',
           animation: 'slideUp 0.3s ease-out'
         }}>
-          <Link to="/services" onClick={() => setMenuOpen(false)} style={{
+          <NavLink to="/" end onClick={() => setMenuOpen(false)} className={({ isActive }) => `site-nav-link${isActive ? ' is-active' : ''}`}>Home</NavLink>
+          <NavLink to="/services" onClick={() => setMenuOpen(false)} className={({ isActive }) => `site-nav-link${isActive ? ' is-active' : ''}`} style={{
             color: 'var(--text-secondary)',
             textDecoration: 'none',
             padding: '0.6rem 0',
             fontWeight: 500
-          }}>Find Services</Link>
+          }}>Find Services</NavLink>
+          <NavLink to="/register?role=provider" onClick={() => setMenuOpen(false)} className={({ isActive }) => `site-nav-link${isActive ? ' is-active' : ''}`}>Become a Provider</NavLink>
+          <Link to="/#about" onClick={handleAboutClick} className="site-nav-link">About Us</Link>
 
           {installButton(true)}
 
@@ -267,7 +266,7 @@ const Navbar = () => {
             cursor: 'pointer'
           }} onClick={toggleTheme}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-              {theme === 'dark' ? <><HiSun style={{ color: '#fbbf24' }} /> Light Mode</> : <><HiMoon style={{ color: '#15803d' }} /> Dark Mode</>}
+              {theme === 'dark' ? <><HiSun style={{ color: '#fbbf24' }} /> Light Mode</> : <><HiMoon style={{ color: 'var(--primary-dark)' }} /> Dark Mode</>}
             </span>
             <div style={{
               width: '40px',
@@ -345,9 +344,9 @@ const Navbar = () => {
               color: 'var(--text-primary)'
             }}
           >
-            <h2 id="install-app-title" style={{ marginBottom: '0.75rem' }}>Install LocalSkills</h2>
+            <h2 id="install-app-title" style={{ marginBottom: '0.75rem' }}>Install TaskBridge</h2>
             <p style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-              Add LocalSkills to your device for quick access from your home screen or desktop.
+              Add TaskBridge to your device for quick access from your home screen or desktop.
             </p>
             <ul style={{ color: 'var(--text-secondary)', paddingLeft: '1.25rem', marginBottom: '1.25rem' }}>
               <li>Chrome or Edge: choose the install icon in the address bar, or use the browser menu.</li>
@@ -362,9 +361,49 @@ const Navbar = () => {
       )}
 
       <style>{`
-        @media (max-width: 768px) {
+        .navbar-content {
+          max-width: 1600px;
+          gap: 1rem;
+        }
+        .navbar-brand {
+          flex: 0 0 auto;
+          margin-right: 1rem;
+        }
+        .desktop-nav {
+          flex: 1;
+          justify-content: space-between;
+          min-width: 0;
+          padding-left: 1rem;
+        }
+        .site-nav-link {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          color: var(--primary);
+          text-decoration: none;
+          font-size: 0.9rem;
+          font-weight: 600;
+          white-space: nowrap;
+          transition: color 0.2s ease;
+        }
+        [data-theme='dark'] .site-nav-link { color: var(--text-primary); }
+        .site-nav-link:hover { color: var(--accent); }
+        .site-nav-link.is-active { color: var(--accent); }
+        .desktop-nav .site-nav-link.is-active::after {
+          content: '';
+          position: absolute;
+          right: 0;
+          bottom: -0.5rem;
+          left: 0;
+          height: 2px;
+          border-radius: 2px;
+          background: var(--accent);
+        }
+        @media (max-width: 1400px) {
           .desktop-nav { display: none !important; }
           .mobile-menu-btn { display: flex !important; }
+          .mobile-nav .site-nav-link { padding: 0.6rem 0; }
         }
       `}</style>
     </nav>

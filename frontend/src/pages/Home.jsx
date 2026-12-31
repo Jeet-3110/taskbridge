@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { HiSearch, HiStar, HiLightningBolt, HiUserGroup, HiCollection, HiClipboardCheck, HiTrendingUp } from 'react-icons/hi';
-import { Rocket, Wrench } from 'lucide-react';
+import { ArrowRight, House, MapPin, Paintbrush, PlugZap, Rocket, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
 import API from '../api/axios';
 import { getCategoryIcon } from '../utils/categoryIcons';
+import ServiceCard from '../components/ServiceCard';
+import { useAuth } from '../context/AuthContext';
 
 const categories = [
   { name: 'Electrician' },
   { name: 'Plumber' },
   { name: 'Carpenter' },
-  { name: 'Cleaner' },
+  { name: 'Cleaning', value: 'Cleaner' },
   { name: 'Tutor' },
   { name: 'Mechanic' },
   { name: 'Painter' },
@@ -18,6 +20,8 @@ const categories = [
   { name: 'Beauty & Salon' },
   { name: 'Fitness Trainer' },
   { name: 'Gardener' },
+  { name: 'Appliance Repair' },
+  { name: 'Other Services', value: 'Other' },
 ];
 
 const steps = [
@@ -29,12 +33,16 @@ const steps = [
 
 const Home = () => {
   const navigate = useNavigate();
+  const { userLocation } = useAuth();
   const [search, setSearch] = useState('');
+  const [locationSearch, setLocationSearch] = useState('');
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState(false);
   const [categoryCounts, setCategoryCounts] = useState(null);
   const [categoryCountsError, setCategoryCountsError] = useState(false);
+  const [featuredServices, setFeaturedServices] = useState([]);
+  const [featuredReviews, setFeaturedReviews] = useState([]);
 
   useEffect(() => {
     API.get('/dashboard/platform-stats')
@@ -53,6 +61,36 @@ const Home = () => {
       });
   }, []);
 
+  useEffect(() => {
+    const params = { limit: 6, sort: userLocation?.lat && userLocation?.lng ? 'nearby' : 'rating' };
+    if (userLocation?.lat && userLocation?.lng) {
+      params.lat = userLocation.lat;
+      params.lng = userLocation.lng;
+    }
+
+    API.get('/services', { params })
+      .then(async (res) => {
+        const services = res.data.services || [];
+        setFeaturedServices(services);
+        const reviewResults = await Promise.allSettled(
+          services.slice(0, 3).map((service) => API.get(`/reviews/service/${service._id}`))
+        );
+        reviewResults.forEach((result) => {
+          if (result.status === 'rejected') {
+            console.error('Failed to fetch featured service reviews:', result.reason);
+          }
+        });
+        setFeaturedReviews(
+          reviewResults.flatMap((result) =>
+            result.status === 'fulfilled' ? result.value.data.reviews || [] : []
+          ).filter((review) => review.comment).slice(0, 3)
+        );
+      })
+      .catch((error) => {
+        console.error('Failed to fetch featured services:', error);
+      });
+  }, [userLocation]);
+
   return (
     <div>
       {/* Hero Section */}
@@ -70,7 +108,7 @@ const Home = () => {
           width: '500px',
           height: '500px',
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(22, 163, 74, 0.14) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(18, 48, 74, 0.18) 0%, transparent 70%)',
           top: '-100px',
           right: '-100px',
           pointerEvents: 'none'
@@ -108,7 +146,7 @@ const Home = () => {
             maxWidth: '800px',
             margin: '0 auto 1.5rem'
           }}>
-            Find Local{' '}
+            Find Trusted{' '}
             <span className="gradient-text">Local Professionals</span>{' '}
             On Demand
           </h1>
@@ -125,11 +163,11 @@ const Home = () => {
 
           {/* Search Bar */}
           <div className="animate-slideUp" style={{
-            maxWidth: '580px',
+            maxWidth: '820px',
             margin: '0 auto 2rem',
             position: 'relative'
           }}>
-            <div className="glass" style={{
+            <div className="glass home-search-panel" style={{
               display: 'flex',
               borderRadius: '16px',
               overflow: 'hidden',
@@ -147,10 +185,15 @@ const Home = () => {
                   type="text"
                   placeholder="What service do you need?"
                   value={search}
+                  maxLength={100}
+                  aria-label="Search for a service"
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && search.trim()) {
-                      navigate(`/services?search=${encodeURIComponent(search.trim())}`);
+                    if (e.key === 'Enter') {
+                      navigate(`/services?${new URLSearchParams({
+                        ...(search.trim() ? { search: search.trim() } : {}),
+                        ...(locationSearch.trim() ? { city: locationSearch.trim() } : {})
+                      })}`);
                     }
                   }}
                   style={{
@@ -165,8 +208,30 @@ const Home = () => {
                   }}
                 />
               </div>
+              <div className="home-location-input">
+                <MapPin size={19} aria-hidden="true" />
+                <input
+                  type="text"
+                  placeholder="City or neighborhood"
+                  value={locationSearch}
+                  maxLength={100}
+                  onChange={(e) => setLocationSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      navigate(`/services?${new URLSearchParams({
+                        ...(search.trim() ? { search: search.trim() } : {}),
+                        ...(locationSearch.trim() ? { city: locationSearch.trim() } : {})
+                      })}`);
+                    }
+                  }}
+                  aria-label="Search by city or neighborhood"
+                />
+              </div>
               <Link
-                to={search.trim() ? `/services?search=${encodeURIComponent(search)}` : '/services'}
+                to={`/services?${new URLSearchParams({
+                  ...(search.trim() ? { search: search.trim() } : {}),
+                  ...(locationSearch.trim() ? { city: locationSearch.trim() } : {})
+                })}`}
                 className="btn-primary"
                 style={{
                   borderRadius: '12px',
@@ -199,11 +264,39 @@ const Home = () => {
               <HiStar style={{ color: 'var(--accent-light)' }} /> Customer reviews
             </span>
           </div>
+
+          <div className="home-hero-illustration" aria-hidden="true">
+            <div className="home-hero-house"><House size={62} strokeWidth={1.4} /></div>
+            <span className="home-hero-tool home-hero-tool-one"><PlugZap size={21} /></span>
+            <span className="home-hero-tool home-hero-tool-two"><Wrench size={20} /></span>
+            <span className="home-hero-tool home-hero-tool-three"><Paintbrush size={20} /></span>
+            <span className="home-hero-caption">Local help for every home</span>
+          </div>
         </div>
       </section>
 
+      {featuredServices.length > 0 && (
+        <section className="home-featured-section">
+          <div className="container">
+            <div className="home-section-heading">
+              <div>
+                <span className="badge badge-info">Trusted local talent</span>
+                <h2>{userLocation ? 'Professionals near you' : 'Top-rated professionals'}</h2>
+                <p>Real services and providers listed on TaskBridge.</p>
+              </div>
+              <Link to="/services" className="home-text-link">Explore all <ArrowRight size={17} /></Link>
+            </div>
+            <div className="home-featured-grid">
+              {featuredServices.slice(0, 3).map((service) => (
+                <ServiceCard key={service._id} service={service} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Categories Section */}
-      <section style={{ padding: '5rem 0' }}>
+      <section className="home-categories-section" style={{ padding: '5rem 0' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
             <span className="badge badge-info" style={{ marginBottom: '0.75rem', display: 'inline-flex' }}>Categories</span>
@@ -223,12 +316,13 @@ const Home = () => {
             margin: '0 auto'
           }}>
             {categories.map((cat) => {
-              const Icon = getCategoryIcon(cat.name);
+              const categoryName = cat.value || cat.name;
+              const Icon = getCategoryIcon(categoryName);
               return (
                 <Link
                   key={cat.name}
-                  to={`/services?category=${encodeURIComponent(cat.name)}`}
-                  className="card animate-fadeIn"
+                  to={`/services?category=${encodeURIComponent(categoryName)}`}
+                  className="card home-category-card animate-fadeIn"
                   style={{
                     textDecoration: 'none',
                     textAlign: 'center',
@@ -255,8 +349,8 @@ const Home = () => {
                       ? 'Availability unavailable'
                       : categoryCounts === null
                         ? 'Loading availability...'
-                        : categoryCounts[cat.name] > 0
-                          ? `${categoryCounts[cat.name]} ${categoryCounts[cat.name] === 1 ? 'service' : 'services'}`
+                        : categoryCounts[categoryName] > 0
+                          ? `${categoryCounts[categoryName]} ${categoryCounts[categoryName] === 1 ? 'service' : 'services'}`
                           : 'No listings yet'}
                   </span>
                 </Link>
@@ -303,7 +397,7 @@ const Home = () => {
                   fontSize: '1.75rem',
                   color: 'white',
                   margin: '0 auto 1.25rem',
-                  boxShadow: '0 4px 20px rgba(22, 163, 74, 0.35)'
+                  boxShadow: '0 4px 20px rgba(18, 48, 74, 0.35)'
                 }}>
                   {step.icon}
                 </div>
@@ -314,7 +408,7 @@ const Home = () => {
                   transform: 'translateX(-50%)',
                   fontSize: '3rem',
                   fontWeight: 900,
-                  color: 'rgba(22, 163, 74, 0.08)'
+                  color: 'rgba(18, 48, 74, 0.08)'
                 }}>
                   {i + 1}
                 </span>
@@ -367,6 +461,61 @@ const Home = () => {
               Platform statistics are temporarily unavailable.
             </p>
           )}
+        </div>
+      </section>
+
+      {featuredReviews.length > 0 && (
+        <section className="home-testimonials-section">
+          <div className="container">
+            <div className="home-section-heading">
+              <div>
+                <span className="badge badge-info">Community stories</span>
+                <h2>Reviews from real customers</h2>
+                <p>Recent feedback shared by people who booked through TaskBridge.</p>
+              </div>
+            </div>
+            <div className="home-review-grid">
+              {featuredReviews.map((review) => (
+                <article className="home-review-card" key={review._id}>
+                  <div className="home-review-stars" aria-label={`${review.rating} out of 5 stars`}>
+                    {'★'.repeat(Math.max(0, Math.min(5, Number(review.rating) || 0)))}
+                  </div>
+                  <p>“{review.comment}”</p>
+                  <strong>{review.customer?.name || 'TaskBridge customer'}</strong>
+                  <span>{review.service?.title || 'Verified service review'}</span>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section id="about" className="home-why-section">
+        <div className="container home-why-grid">
+          <div>
+            <span className="badge badge-info">Why TaskBridge</span>
+            <h2>Good work starts with the right local expert.</h2>
+            <p>Discover services, compare the details that matter, and request a booking in one place.</p>
+            <Link to="/services" className="btn-primary">Find a professional <ArrowRight size={17} /></Link>
+          </div>
+          <div className="home-benefit-list">
+            <article><span><ShieldCheck size={21} /></span><div><h3>Clear provider profiles</h3><p>Review skills, service details, location, and customer feedback before you book.</p></div></article>
+            <article><span><MapPin size={21} /></span><div><h3>Local discovery</h3><p>Find listings near you with location-aware search.</p></div></article>
+            <article><span><Sparkles size={21} /></span><div><h3>Simple booking journey</h3><p>Choose a service, send your request, and keep track of updates in your dashboard.</p></div></article>
+          </div>
+        </div>
+      </section>
+
+      <section className="home-faq-section">
+        <div className="container">
+          <div className="home-section-heading">
+            <div><span className="badge badge-info">FAQ</span><h2>Questions, answered</h2></div>
+          </div>
+          <div className="home-faq-list">
+            <details><summary>How do I find a service provider?</summary><p>Search by service or city, explore listings, then open a service to review its details and provider profile.</p></details>
+            <details><summary>How do I request a booking?</summary><p>Sign in, choose a service, select a date and time slot, and submit your address and any helpful notes.</p></details>
+            <details><summary>Can I offer services on TaskBridge?</summary><p>Create an account as a service provider, complete your profile, and add service listings from the provider dashboard.</p></details>
+          </div>
         </div>
       </section>
 

@@ -5,8 +5,9 @@ import API from '../api/axios';
 const AIChat = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState('');
+  const [inputError, setInputError] = useState('');
   const [history, setHistory] = useState([
-    { role: 'assistant', content: 'Hi! I\'m your Local Skills Assistant. How can I help you find the right professional today?' }
+    { role: 'assistant', content: 'Hi! I\'m your TaskBridge Assistant. How can I help you find the right professional today?' }
   ]);
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef(null);
@@ -21,7 +22,12 @@ const AIChat = () => {
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!message.trim() || isLoading) return;
+    if (isLoading) return;
+    if (!message.trim()) {
+      setInputError('Enter a message before sending.');
+      return;
+    }
+    setInputError('');
 
     const userMessage = { role: 'user', content: message };
     setHistory(prev => [...prev, userMessage]);
@@ -30,7 +36,7 @@ const AIChat = () => {
 
     try {
       const response = await API.post('/ai/chat', {
-        messages: history.concat(userMessage)
+        messages: history.concat(userMessage).slice(-30)
       });
 
       if (response.data.success) {
@@ -97,13 +103,16 @@ const AIChat = () => {
             <div ref={messagesEndRef} />
           </div>
 
+          {inputError && <p role="alert" style={{ color: 'var(--danger)', fontSize: '0.8rem', margin: '0.5rem 1rem' }}>{inputError}</p>}
           <form className="ai-chat-input-container" onSubmit={handleSendMessage}>
             <input
               type="text"
               className="ai-chat-input"
               placeholder="Ask me anything..."
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={(e) => { setMessage(e.target.value); setInputError(''); }}
+              maxLength={4000}
+              required
               disabled={isLoading}
             />
             <button 

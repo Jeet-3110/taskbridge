@@ -16,10 +16,10 @@ class BookingController extends Controller
     {
         $validated = $request->validate([
             'serviceId' => ['required'],
-            'date' => ['required', 'date'],
+            'date' => ['required', 'date', 'after:today'],
             'timeSlot' => ['required', 'string', Rule::in(Booking::TIME_SLOTS)],
             'notes' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'address' => ['sometimes', 'nullable', 'string'],
+            'address' => ['sometimes', 'nullable', 'string', 'max:500'],
             'userLat' => ['sometimes', 'nullable', 'numeric'],
             'userLng' => ['sometimes', 'nullable', 'numeric'],
         ]);
@@ -145,6 +145,65 @@ class BookingController extends Controller
                 ['title', 'category', 'price', 'image', 'description'],
                 ['name', 'phone', 'avatar', 'email', 'avgRating'],
                 ['name', 'phone', 'avatar', 'email'],
+            ),
+        ], 200);
+    }
+
+    public function updateDetails(Request $request, string $id): JsonResponse
+    {
+        $booking = Booking::find($id);
+
+        if (! $booking) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Booking not found',
+            ], 404);
+        }
+
+        $isProvider = (int) $booking->provider_id === (int) $request->user()->id;
+        $isCustomer = (int) $booking->customer_id === (int) $request->user()->id;
+
+        if (! $isProvider && ! $isCustomer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Not authorized',
+            ], 403);
+        }
+
+        if (! in_array($booking->status, ['pending', 'confirmed'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => "Cannot edit a booking with status '{$booking->status}'",
+            ], 400);
+        }
+
+        if ($isCustomer && ! $isProvider && ! $booking->created_at?->isSameDay(now())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bookings can only be edited on the day the request was created.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'date' => ['required', 'date', 'after:today'],
+            'timeSlot' => ['required', 'string', Rule::in(Booking::TIME_SLOTS)],
+            'address' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:500'],
+        ]);
+
+        $booking->date = $validated['date'];
+        $booking->time_slot = $validated['timeSlot'];
+        $booking->address = $validated['address'] ?? '';
+        $booking->notes = $validated['notes'] ?? '';
+        $booking->save();
+        $booking->load(['service', 'provider', 'customer']);
+
+        return response()->json([
+            'success' => true,
+            'booking' => $booking->toApiArray(
+                ['title', 'category', 'price', 'image'],
+                ['name', 'phone', 'avatar'],
+                ['name', 'phone', 'avatar'],
             ),
         ], 200);
     }

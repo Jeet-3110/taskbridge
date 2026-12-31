@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { HiMail, HiLockClosed, HiUser, HiPhone, HiLocationMarker, HiArrowRight, HiEye, HiEyeOff } from 'react-icons/hi';
-import { MdHandyman } from 'react-icons/md';
+import BrandLogo from '../components/BrandLogo';
+import { isValidOptionalPhone, sanitizePhoneInput, PHONE_ERROR_MESSAGE } from '../utils/fieldValidation';
 
 const Register = () => {
   const [searchParams] = useSearchParams();
@@ -22,6 +23,8 @@ const Register = () => {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [loading, setLoading] = useState(false);
   const { register, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
@@ -36,9 +39,33 @@ const Register = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  const handlePhoneChange = (e) => {
+    const phone = sanitizePhoneInput(e.target.value);
+    setFormData((prev) => ({ ...prev, phone }));
+    if (phoneTouched) {
+      setPhoneError(isValidOptionalPhone(phone) ? '' : PHONE_ERROR_MESSAGE);
+    }
+  };
+
+  const handlePhoneBlur = () => {
+    setPhoneTouched(true);
+    setPhoneError(isValidOptionalPhone(formData.phone) ? '' : PHONE_ERROR_MESSAGE);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (!formData.name.trim()) {
+      setError('Please enter your name.');
+      return;
+    }
+
+    if (!isValidOptionalPhone(formData.phone)) {
+      setPhoneTouched(true);
+      setPhoneError(PHONE_ERROR_MESSAGE);
+      return;
+    }
 
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match');
@@ -48,14 +75,14 @@ const Register = () => {
     setLoading(true);
     try {
       const data = {
-        name: formData.name,
-        email: formData.email,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
         password: formData.password,
         role: formData.role,
-        phone: formData.phone,
+        phone: formData.phone.trim(),
         location: {
-          city: formData.city,
-          state: formData.state
+          city: formData.city.trim(),
+          state: formData.state.trim()
         }
       };
 
@@ -67,7 +94,16 @@ const Register = () => {
       const registeredUser = await register(data);
       navigate(registeredUser.role === 'provider' ? '/provider-dashboard' : '/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Registration failed');
+      const apiMessage = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg;
+      if (apiMessage) {
+        setError(apiMessage);
+      } else if (!err.response) {
+        setError('Cannot reach the server. Make sure the Laravel backend is running on http://localhost:5000.');
+      } else if (err.response.status >= 500) {
+        setError('Server error while creating account. Check that MySQL and the Laravel backend are running.');
+      } else {
+        setError('Registration failed');
+      }
     } finally {
       setLoading(false);
     }
@@ -89,31 +125,21 @@ const Register = () => {
         position: 'relative'
       }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div style={{
-            width: '60px',
-            height: '60px',
-            borderRadius: '18px',
-            background: 'var(--gradient-2)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 1rem',
-            boxShadow: '0 4px 20px rgba(22, 163, 74, 0.35)'
-          }}>
-            <MdHandyman style={{ fontSize: '1.8rem', color: 'white' }} />
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
+            <BrandLogo compact />
           </div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.4rem' }}>Create Account</h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Join LocalSkills today</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Join TaskBridge today</p>
         </div>
 
         {error && (
           <div style={{
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
+            background: 'rgba(220, 38, 38, 0.08)',
+            border: '1px solid rgba(220, 38, 38, 0.24)',
             borderRadius: '12px',
             padding: '0.75rem',
             marginBottom: '1.25rem',
-            color: '#f87171',
+            color: 'var(--danger)',
             fontSize: '0.85rem',
             textAlign: 'center'
           }}>
@@ -121,9 +147,8 @@ const Register = () => {
           </div>
         )}
 
-        <div style={{
+        <div className="glass auth-role-switch" style={{
           display: 'flex',
-          background: 'var(--bg-surface)',
           borderRadius: '12px',
           padding: '0.3rem',
           marginBottom: '1.5rem',
@@ -137,19 +162,19 @@ const Register = () => {
               key={opt.value}
               type="button"
               onClick={() => setFormData({ ...formData, role: opt.value })}
+              className={`auth-role-option${formData.role === opt.value ? ' is-active' : ''}`}
               style={{
                 flex: 1,
                 padding: '0.7rem',
                 borderRadius: '10px',
-                border: 'none',
                 fontSize: '0.9rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 transition: 'all 0.3s',
                 fontFamily: 'Inter, sans-serif',
                 ...(formData.role === opt.value
-                  ? { background: 'var(--gradient-1)', color: 'white', boxShadow: '0 2px 10px rgba(22, 163, 74, 0.35)' }
-                  : { background: 'transparent', color: 'var(--text-muted)' }
+                  ? { color: 'white' }
+                  : { color: 'var(--text-muted)' }
                 )
               }}
             >
@@ -164,13 +189,40 @@ const Register = () => {
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <HiUser /> Full Name
               </label>
-              <input type="text" name="name" className="input-field" placeholder="John Doe" value={formData.name} onChange={handleChange} required />
+              <input type="text" name="name" className="input-field" placeholder="John Doe" value={formData.name} onChange={handleChange} required maxLength={50} />
             </div>
             <div>
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <HiPhone /> Phone
               </label>
-              <input type="tel" name="phone" className="input-field" placeholder="+91 98765 43210" value={formData.phone} onChange={handleChange} />
+              <input
+                type="tel"
+                name="phone"
+                className="input-field"
+                placeholder="+91 98765 43210"
+                value={formData.phone}
+                onChange={handlePhoneChange}
+                onBlur={handlePhoneBlur}
+                maxLength={30}
+                pattern="\+?[0-9][0-9().\s-]*"
+                inputMode="tel"
+                autoComplete="tel"
+                style={phoneError ? { borderColor: 'var(--danger)' } : undefined}
+                aria-invalid={Boolean(phoneError)}
+                aria-describedby="register-phone-error"
+              />
+              <small
+                id="register-phone-error"
+                role={phoneError ? 'alert' : undefined}
+                style={{
+                  display: phoneError ? 'block' : 'none',
+                  marginTop: '0.3rem',
+                  color: 'var(--danger)',
+                  fontSize: '0.75rem'
+                }}
+              >
+                {phoneError}
+              </small>
             </div>
           </div>
 
@@ -178,7 +230,7 @@ const Register = () => {
             <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
               <HiMail /> Email
             </label>
-            <input type="email" name="email" className="input-field" placeholder="you@example.com" value={formData.email} onChange={handleChange} required />
+            <input type="email" name="email" className="input-field" placeholder="you@example.com" value={formData.email} onChange={handleChange} required maxLength={254} autoComplete="email" />
           </div>
 
           <div className="form-grid-2">
@@ -191,12 +243,13 @@ const Register = () => {
                   type={showPassword ? 'text' : 'password'}
                   name="password"
                   className="input-field"
-                  placeholder="••••••••"
+                  placeholder="At least 6 characters"
                   value={formData.password}
                   onChange={handleChange}
                   style={{ paddingRight: '2.75rem' }}
                   required
                   minLength={6}
+                  autoComplete="new-password"
                 />
                 <button
                   type="button"
@@ -221,6 +274,7 @@ const Register = () => {
                 onChange={handleChange}
                 required
                 minLength={6}
+                autoComplete="new-password"
               />
             </div>
           </div>
@@ -230,13 +284,13 @@ const Register = () => {
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <HiLocationMarker /> City
               </label>
-              <input type="text" name="city" className="input-field" placeholder="Mumbai" value={formData.city} onChange={handleChange} />
+              <input type="text" name="city" className="input-field" placeholder="Mumbai" value={formData.city} onChange={handleChange} maxLength={100} autoComplete="address-level2" />
             </div>
             <div>
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'block' }}>
                 State
               </label>
-              <input type="text" name="state" className="input-field" placeholder="Maharashtra" value={formData.state} onChange={handleChange} />
+              <input type="text" name="state" className="input-field" placeholder="Maharashtra" value={formData.state} onChange={handleChange} maxLength={100} autoComplete="address-level1" />
             </div>
           </div>
 
@@ -246,13 +300,13 @@ const Register = () => {
                 <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'block' }}>
                   Skills (comma separated)
                 </label>
-                <input type="text" name="skills" className="input-field" placeholder="e.g. Wiring, Fan Installation, MCB Repair" value={formData.skills} onChange={handleChange} />
+                <input type="text" name="skills" className="input-field" placeholder="e.g. Wiring, Fan Installation, MCB Repair" value={formData.skills} onChange={handleChange} maxLength={500} />
               </div>
               <div>
                 <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'block' }}>
                   Bio
                 </label>
-                <textarea name="bio" className="input-field" rows={3} placeholder="Tell customers about your experience..." value={formData.bio} onChange={handleChange} style={{ resize: 'vertical' }} />
+                <textarea name="bio" className="input-field" rows={3} placeholder="Tell customers about your experience..." value={formData.bio} onChange={handleChange} maxLength={500} style={{ resize: 'vertical' }} />
               </div>
             </>
           )}

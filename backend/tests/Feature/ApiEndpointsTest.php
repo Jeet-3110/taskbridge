@@ -23,13 +23,13 @@ class ApiEndpointsTest extends TestCase
     {
         $this->getJson('/api/health')
             ->assertOk()
-            ->assertJson(['status' => 'OK', 'message' => 'Local Skills API is running']);
+            ->assertJson(['status' => 'OK', 'message' => 'TaskBridge API is running']);
 
         $this->getJson('/api/dashboard/platform-stats')
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('stats.totalUsers', 8)
-            ->assertJsonPath('stats.totalProviders', 26)
+            ->assertJsonPath('stats.totalProviders', 31)
             ->assertJsonPath('stats.totalServices', 55)
             ->assertJsonPath('stats.totalBookings', 4);
 
@@ -41,8 +41,25 @@ class ApiEndpointsTest extends TestCase
             ->assertJsonPath('counts.Other', 0);
     }
 
+    public function test_seeded_ahmedabad_services_have_distinct_provider_names(): void
+    {
+        $services = Service::where('city', 'Ahmedabad')->get();
+        $providerNames = User::whereIn('id', $services->pluck('provider_id'))->pluck('name');
+
+        $this->assertCount(10, $services);
+        $this->assertCount(10, $providerNames->unique());
+    }
+
     public function test_auth_register_login_me_and_profile_update(): void
     {
+        $this->postJson('/api/auth/register', [
+            'name' => 'Invalid Phone',
+            'email' => 'invalid-phone@example.com',
+            'password' => 'secret123',
+            'phone' => 'not-a-phone',
+        ])->assertStatus(400)
+            ->assertJsonPath('errors.0.path', 'phone');
+
         // Register new user
         $register = $this->postJson('/api/auth/register', [
             'name' => 'Test Customer',
@@ -86,6 +103,11 @@ class ApiEndpointsTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('user.name', 'Updated Customer')
             ->assertJsonPath('user.location.city', 'Vadodara');
+
+        $this->withToken($token)->putJson('/api/auth/profile', [
+            'phone' => 'invalid',
+        ])->assertStatus(400)
+            ->assertJsonPath('errors.0.path', 'phone');
 
         // Login with seeded demo user
         $this->postJson('/api/auth/login', [
@@ -286,6 +308,75 @@ class ApiEndpointsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('stats.completedJobs', 1)
             ->assertJsonPath('stats.totalReviews', 1);
+    }
+
+    public function test_booking_participants_can_edit_and_cancel_booking(): void
+    {
+        $customerToken = $this->postJson('/api/auth/login', [
+            'email' => 'rahul@demo.com', 'password' => 'demo123',
+        ])->json('token');
+
+        $provider = User::where('email', 'suresh@demo.com')->firstOrFail();
+        $providerToken = $this->postJson('/api/auth/login', [
+            'email' => 'suresh@demo.com', 'password' => 'demo123',
+        ])->json('token');
+
+        $service = Service::where('provider_id', $provider->id)->firstOrFail();
+        $this->withToken($customerToken)->postJson('/api/bookings', [
+            'serviceId' => $service->id,
+            'date' => now()->subDay()->toDateString(),
+            'timeSlot' => '10:00 AM - 12:00 PM',
+        ])->assertStatus(400)
+            ->assertJsonPath('errors.0.path', 'date');
+
+        $this->withToken($customerToken)->postJson('/api/bookings', [
+            'serviceId' => $service->id,
+            'date' => now()->addDays(3)->toDateString(),
+            'timeSlot' => '10:00 AM - 12:00 PM',
+            'address' => str_repeat('a', 501),
+        ])->assertStatus(400)
+            ->assertJsonPath('errors.0.path', 'address');
+
+        $bookingId = $this->withToken($customerToken)->postJson('/api/bookings', [
+            'serviceId' => $service->id,
+            'date' => now()->addDays(3)->toDateString(),
+            'timeSlot' => '10:00 AM - 12:00 PM',
+        ])->assertCreated()->json('booking._id');
+
+        $details = [
+            'date' => now()->addDays(5)->toDateString(),
+            'timeSlot' => '02:00 PM - 04:00 PM',
+            'address' => 'Updated service address',
+            'notes' => 'Please call on arrival',
+        ];
+
+        $this->withToken($customerToken)->putJson("/api/bookings/{$bookingId}", $details)
+            ->assertOk()
+            ->assertJsonPath('booking.address', $details['address'])
+            ->assertJsonPath('booking.notes', $details['notes'])
+            ->assertJsonPath('booking.timeSlot', $details['timeSlot']);
+
+        $this->withToken($providerToken)->putJson("/api/bookings/{$bookingId}", $details)
+            ->assertOk();
+
+        $otherProviderToken = $this->postJson('/api/auth/login', [
+            'email' => 'rajesh@demo.com', 'password' => 'demo123',
+        ])->json('token');
+
+        $this->withToken($otherProviderToken)->putJson("/api/bookings/{$bookingId}", $details)
+            ->assertForbidden();
+
+        $this->withToken($providerToken)->putJson("/api/bookings/{$bookingId}/status", [
+            'status' => 'confirmed',
+        ])->assertOk();
+
+        $this->withToken($customerToken)->putJson("/api/bookings/{$bookingId}/status", [
+            'status' => 'cancelled',
+        ])->assertOk()
+            ->assertJsonPath('booking.status', 'cancelled');
+
+        $this->withToken($customerToken)->putJson("/api/bookings/{$bookingId}", $details)
+            ->assertStatus(400);
     }
 
     public function test_ai_chat_endpoint(): void

@@ -23,7 +23,7 @@ const ServiceCard = ({ service }) => {
         {/* Image / Gradient Header */}
         <div style={{
           height: '140px',
-          background: `linear-gradient(135deg, ${getGradientColor(service.category)})`,
+          background: 'linear-gradient(135deg, #0F766E, #14B8A6)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -42,7 +42,7 @@ const ServiceCard = ({ service }) => {
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: '2.2rem',
-            boxShadow: '0 8px 20px rgba(0, 0, 0, 0.18)'
+            boxShadow: '0 8px 20px rgba(18, 48, 74, 0.18)'
           }}>
             <Icon size={34} strokeWidth={1.8} />
           </div>
@@ -50,7 +50,7 @@ const ServiceCard = ({ service }) => {
             position: 'absolute',
             top: '0.75rem',
             right: '0.75rem',
-            background: 'rgba(0,0,0,0.4)',
+            background: 'rgba(18, 48, 74, 0.78)',
             backdropFilter: 'blur(10px)',
             color: 'white',
             fontSize: '0.7rem'
@@ -64,10 +64,10 @@ const ServiceCard = ({ service }) => {
               top: '0.75rem',
               left: '0.75rem',
               background: service._isLocal || service.distance <= 15
-                ? 'rgba(16, 185, 129, 0.9)'
+                ? 'rgba(13, 148, 136, 0.94)'
                 : service.distance <= 50
                   ? 'rgba(245, 158, 11, 0.85)'
-                  : 'rgba(239, 68, 68, 0.85)',
+                  : 'rgba(18, 48, 74, 0.88)',
               backdropFilter: 'blur(10px)',
               color: 'white',
               fontSize: '0.68rem',
@@ -77,7 +77,7 @@ const ServiceCard = ({ service }) => {
               display: 'flex',
               alignItems: 'center',
               gap: '0.25rem',
-              ...(service._isLocal || service.distance <= 15 ? { boxShadow: '0 0 8px rgba(16, 185, 129, 0.4)' } : {})
+              ...(service._isLocal || service.distance <= 15 ? { boxShadow: '0 0 8px rgba(13, 148, 136, 0.28)' } : {})
             }}>
               {service._isLocal || service.distance <= 15
                 ? <><Star size={11} fill="currentColor" /> LOCAL • {service.distance < 1 ? '<1' : service.distance} km</>
@@ -187,28 +187,6 @@ const ServiceCard = ({ service }) => {
       </div>
     </Link>
   );
-};
-
-const getGradientColor = (category) => {
-  const map = {
-    'Electrician': '#f59e0b, #d97706',
-    'Plumber': '#3b82f6, #2563eb',
-    'Carpenter': '#a16207, #92400e',
-    'Cleaner': '#10b981, #059669',
-    'Tutor': '#8b5cf6, #7c3aed',
-    'Mechanic': '#6b7280, #4b5563',
-    'Painter': '#ec4899, #db2777',
-    'Gardener': '#22c55e, #16a34a',
-    'Cook': '#f97316, #ea580c',
-    'Driver': '#06b6d4, #0891b2',
-    'Pest Control': '#ef4444, #dc2626',
-    'AC Repair': '#0ea5e9, #0284c7',
-    'Appliance Repair': '#64748b, #475569',
-    'Beauty & Salon': '#f472b6, #ec4899',
-    'Fitness Trainer': '#a855f7, #9333ea',
-    'Other': '#16a34a, #059669'
-  };
-  return map[category] || '#16a34a, #059669';
 };
 
 export default ServiceCard;
